@@ -18,8 +18,16 @@ export function setupAR({ renderer, scene, restaurant, worldPanel = null, ambien
   // Initialize the orchestrator
   const features = new XRFeatures(renderer, scene, ambientLight);
 
-  // Create AR button using the advanced session init
-  const button = ARButton.createButton(renderer, features.getSessionInit());
+  // 1. Get the session init config from features
+  const sessionConfig = features.getSessionInit();
+  
+  // 2. FORCE the 'webgpu' feature. Three.js WebGPU renderer will crash without this.
+  if (!sessionConfig.requiredFeatures.includes('webgpu')) {
+    sessionConfig.requiredFeatures.push('webgpu');
+  }
+
+  // Create AR button using the updated session init
+  const button = ARButton.createButton(renderer, sessionConfig);
   button.style.bottom = '64px';
   document.body.appendChild(button);
 

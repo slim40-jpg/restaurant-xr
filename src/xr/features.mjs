@@ -32,6 +32,7 @@ export class XRFeatures {
       requiredFeatures: ['hit-test', 'anchors'],
       optionalFeatures: [
         'dom-overlay',
+        'webgpu',
         'light-estimation',
         'plane-detection',
         'depth-sensing',
