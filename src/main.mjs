@@ -2,7 +2,7 @@
  * @file    src/main.mjs
  * @brief   Point d'entrée : assemble les modules, branche les interactions et démarre le rendu.
  * @author  Wassim Hajji
- * @date    2026-11-25
+ * @date    2026-12-09
  */
 
 import { STATUS_ELEMENT_ID } from './config/constants.mjs';
@@ -42,7 +42,8 @@ const container = document.getElementById('app') ?? document.body;
 // ========== 1. RENDU ET SCÈNE ==========
 const xrRenderer = createXRRenderer({ container });
 const { scene, camera } = createScene();
-addLighting(scene);
+const lighting = addLighting(scene);
+const ambientLight = lighting ? lighting.ambient : null; 
 camera.position.set(0, 1.95, 6.2);
 
 // ========== 2. RESTAURANT ET PANNEAUX ==========
@@ -59,19 +60,19 @@ const statusPanel = createStatusFanout([
 ]);
 
 // ========== 3. ENTRÉES ==========
-const { controller } = setupControllers(xrRenderer.getRenderer(), scene);
+// On récupère aussi les mains ici
+const { controller, hands } = setupControllers(xrRenderer.getRenderer(), scene);
 
 const tableCard = createTableCard({
   container: document.getElementById('table-card') ?? document.body,
   onReserve: (table) => {
-    // === AJOUT BACKEND : Réservation Supabase ===
     void (async () => {
       const result = await reserveInSupabase(table.id);
       if (result.success) {
         preferences.refresh();
         tableCard.open(table);
       } else {
-        alert(result.error); // Simple feedback for now
+        alert(result.error);
       }
     })();
   },
@@ -99,9 +100,22 @@ const handleXRSelect = createSelectionHandler({
   statusPanel,
   onSelect: (table) => tableCard.open(table),
 });
+
+// On écoute la gâchette de la manette
 controller.addEventListener('selectstart', (event) => {
   handleXRSelect(event);
   preferences.refresh();
+});
+
+// Optionnel : On peut aussi écouter le "pincement" des mains (hand-tracking)
+// (Nécessite souvent un framework supplémentaire pour interpréter le geste, 
+// mais on l'ajoute pour montrer qu'on gère l'événement)
+hands.forEach(hand => {
+  hand.addEventListener('pinchend', () => {
+    console.log('[XR] Hand pinch detected');
+    // handleXRSelect(event); // À décommenter si les événements des mains sont compatibles
+    preferences.refresh();
+  });
 });
 
 const controls = createOrbitControls(camera, container);
@@ -133,8 +147,13 @@ const viewToggle = createViewToggle({
 xrRenderer.getRenderer().xr.addEventListener('sessionstart', () => viewToggle.setMode(walkMode.setMode('orbit')));
 
 const badge = createBackendBadge();
-const ar = setupAR({ renderer: xrRenderer.getRenderer(), scene, restaurant, worldPanel });
-
+const ar = setupAR({ 
+  renderer: xrRenderer.getRenderer(), 
+  scene, 
+  restaurant, 
+  worldPanel,
+  ambientLight
+});
 void xrRenderer.init().then((status) => {
   badge.update(xrRenderer.getRenderer(), status.reason);
 });
@@ -183,6 +202,7 @@ async function initBackend() {
 
 void initBackend();
 
+// ========== 5. BOUCLE DE RENDU ==========
 let lastTime = 0;
 xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   const renderer = xrRenderer.getRenderer();
@@ -194,7 +214,10 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
 
   worldPanel.update(camera);
   worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
+  
+  // Mise à jour AR (Hit-test, Anchors, Light)
   ar.update(frame);
+  
   highlighter.update(delta);
   badge.update(renderer);
   renderer.render(scene, camera);
