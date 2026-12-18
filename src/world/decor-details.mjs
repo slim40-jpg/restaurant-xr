@@ -9,41 +9,36 @@
 import * as THREE from 'three/webgpu';
 
 import { PALETTE } from './layout.mjs';
+import { createPottedPlant } from './plants.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
   brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.32, metalness: 0.88 }),
   iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.5, metalness: 0.5 }),
-  leaf: new THREE.MeshStandardMaterial({ color: PALETTE.PLANT, roughness: 0.85 }),
-  pot: new THREE.MeshStandardMaterial({ color: 0xb8ac97, roughness: 0.9 }),
   cream: new THREE.MeshStandardMaterial({ color: PALETTE.CREAM, roughness: 0.8 }),
 };
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
+let plantSeed = 40;
+
 /**
- * Plante en bac : pot cylindrique et trois masses de feuillage.
+ * Plante en pot : alterne figuier lyre et olivier, pots céramique ou sable.
  * @param {THREE.Group} parent Groupe porteur.
  * @param {number} x Abscisse.
  * @param {number} z Ordonnée.
  * @returns {void}
  */
 export function addPlant(parent, x, z) {
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.5, 12), MAT.pot);
-  pot.position.set(x, 0.25, z);
-  pot.castShadow = true;
-  parent.add(pot);
-
-  [
-    [0, 0.72, 0, 0.3],
-    [-0.16, 0.9, 0.1, 0.22],
-    [0.15, 0.98, -0.08, 0.2],
-  ].forEach(([dx, y, dz, r]) => {
-    const mass = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), MAT.leaf);
-    mass.position.set(x + dx, y, z + dz);
-    mass.castShadow = true;
-    parent.add(mass);
+  plantSeed += 1;
+  const plant = createPottedPlant({
+    kind: plantSeed % 2 ? 'olive' : 'fiddle',
+    scale: 1.05,
+    seed: plantSeed,
+    pot: plantSeed % 3 ? 'ceramic' : 'sand',
   });
+  plant.position.set(x, 0, z);
+  parent.add(plant);
 }
 
 /**

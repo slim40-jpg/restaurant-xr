@@ -9,6 +9,9 @@
 import * as THREE from 'three/webgpu';
 
 import { PALETTE, ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
+import { addAwning, addWallLantern } from './facade-details.mjs';
+import { createPottedPlant } from './plants.mjs';
+import { softBox } from './shapes.mjs';
 
 const WIDTH = ROOM_LAYOUT.WIDTH;
 const HEIGHT = ROOM_LAYOUT.HEIGHT;
@@ -37,8 +40,6 @@ const MAT = {
   leaf: new THREE.MeshStandardMaterial({ color: PALETTE.PLANT, roughness: 0.85 }),
 };
 
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
-
 /**
  * Ajoute une boîte mise à l'échelle.
  * @param {THREE.Group} parent Groupe porteur.
@@ -52,8 +53,7 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, material, w, h, d, x, y, z) {
-  const mesh = new THREE.Mesh(UNIT_BOX, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -123,39 +123,6 @@ function addShopWindow(parent, x, width) {
 }
 
 /**
- * Auvent rouge : toile inclinée, jupe festonnée, bras laiton.
- * @param {THREE.Group} parent Groupe porteur.
- * @param {number} width Largeur de l'auvent.
- * @returns {void}
- */
-function addAwning(parent, width) {
-  const y = 3.15;
-  const depth = 1.35;
-  const cloth = box(parent, MAT.awning, width, 0.04, depth, DOOR.x, y, Z + depth / 2);
-  cloth.rotation.x = -0.2;
-
-  const teeth = Math.floor(width / 0.28);
-  for (let i = 0; i < teeth; i += 1) {
-    box(parent, MAT.awning, 0.24, 0.16, 0.03, DOOR.x - width / 2 + 0.14 + i * 0.28, y - 0.22, Z + depth);
-  }
-}
-
-/**
- * Applique de façade : potence en fer et lanterne.
- * @param {THREE.Group} parent Groupe porteur.
- * @param {number} x Abscisse.
- * @returns {void}
- */
-function addWallLantern(parent, x) {
-  box(parent, MAT.iron, 0.06, 0.06, 0.5, x, 3.0, Z + 0.25);
-  box(parent, MAT.iron, 0.22, 0.3, 0.22, x, 2.78, Z + 0.5);
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), MAT.glow);
-  lamp.position.set(x, 2.78, Z + 0.5);
-  parent.add(lamp);
-  box(parent, MAT.iron, 0.16, 0.04, 0.16, x, 2.6, Z + 0.5);
-}
-
-/**
  * Construit la façade sur rue.
  * @returns {THREE.Group} Groupe autonome, à ajouter au restaurant.
  */
@@ -186,13 +153,11 @@ export function createFacade() {
   addWallLantern(group, DOOR.x - 2.4);
   addWallLantern(group, DOOR.x + 2.4);
 
-  [-1, 1].forEach((side) => {
-    const x = DOOR.x + side * 1.9;
-    box(group, MAT.stoneDark, 0.9, 0.55, 0.45, x, 0.27, Z + 0.35);
-    const shrub = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), MAT.leaf);
-    shrub.position.set(x, 0.78, Z + 0.35);
-    shrub.castShadow = true;
-    group.add(shrub);
+  // Deux boules de buis en pots de laiton encadrent la porte.
+  [-1, 1].forEach((side, i) => {
+    const plant = createPottedPlant({ kind: 'boxwood', scale: 1.25, seed: 20 + i, pot: 'brass' });
+    plant.position.set(DOOR.x + side * 1.9, 0.12, Z + 0.42);
+    group.add(plant);
   });
 
   return group;

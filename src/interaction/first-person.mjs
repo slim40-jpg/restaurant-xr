@@ -1,28 +1,34 @@
 /**
  * @file    src/interaction/first-person.mjs
- * @brief   Caméra à hauteur d'œil : pointer lock, clavier AZERTY/QWERTY et pas du marcheur.
+ * @brief   Visite à hauteur d'œil : glisser pour regarder, clavier pour marcher, clic au sol pour s'y rendre.
  * @author  Wassim Hajji — Logique de réservation / tests
- * @date    2026-11-17
- * @role    Traduire souris et clavier en intentions, puis déléguer le mouvement à walk-math.
+ * @date    2026-12-18
+ * @role    Traduire souris, doigt et clavier en intentions, puis déléguer le mouvement à walk-math.
+ *          Aucun pointer lock : le curseur reste libre pour cliquer tables, portes et sol.
  */
 
 import { actionFor, isEditableTarget } from './move-keys.mjs';
 import { createViewMotion } from './view-motion.mjs';
 import { createWalkerState, stepWalker, WALK_DEFAULTS } from './walk-math.mjs';
 
-/** Sensibilité de la souris, en radians par pixel parcouru. */
-const LOOK_SENSITIVITY = 0.0022;
+/** Sensibilité du glisser, en radians par pixel. */
+const DRAG_SENSITIVITY = 0.0042;
 /** Pas de temps maximal : un onglet en arrière-plan produirait un saut de plusieurs mètres. */
 const MAX_STEP_SECONDS = 0.05;
+/** Distance (m) à laquelle la marche automatique s'arrête. */
+const ARRIVAL = 0.3;
+
+/** Écart angulaire signé le plus court. */
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * Crée le mode marche : la caméra se déplace comme les yeux du visiteur. Ce module ne touche
- * ni à OrbitControls ni aux tables ; c'est l'appelant qui arbitre entre les modes de caméra.
+ * Crée le mode visite.
  * @param {{ camera: Object, domElement: HTMLElement, colliders: Array<Object>,
- *   surfaceHeightAt: (x: number, z: number) => number|null, start?: { x?: number, z?: number },
- *   invertY?: boolean }} options Caméra, écouteur, volumes et point d'apparition.
- * @returns {{ enable: () => void, disable: () => void, isEnabled: () => boolean,
- *   update: (dt: number) => void, reset: () => void, dispose: () => void }} Contrôleur du mode marche.
+ *   surfaceHeightAt: (x: number, z: number) => number|null, start?: { x?: number, z?: number, yaw?: number } }} options
+ *   Caméra, élément écouteur, volumes et point d'apparition.
+ * @returns {{ enable: () => void, disable: () => void, isEnabled: () => boolean, update: (dt: number) => void,
+ *   goTo: (x: number, z: number) => void, place: (view: { x: number, z: number, yaw?: number, pitch?: number }) => void,
+ *   state: object, dispose: () => void }} Contrôleur.
  */
 export function createFirstPerson({
   camera,
@@ -30,9 +36,8 @@ export function createFirstPerson({
   colliders,
   surfaceHeightAt,
   start = { x: 0, z: 6 },
-  invertY = false,
 }) {
-  const state = createWalkerState({ x: start.x ?? 0, z: start.z ?? 0, y: 0 });
+  const state = createWalkerState({ x: start.x ?? 0, z: start.z ?? 0, y: 0, yaw: start.yaw ?? 0 });
   const world = {
     colliders: Array.isArray(colliders) ? colliders : [],
     surfaceHeightAt,
@@ -40,80 +45,55 @@ export function createFirstPerson({
   };
   const keys = { forward: false, back: false, left: false, right: false, run: false };
   const input = { forward: 0, strafe: 0, run: false, dYaw: 0, dPitch: 0 };
+  const motion = createViewMotion();
   let enabled = false;
   let pendingYaw = 0;
   let pendingPitch = 0;
-  let lockWarned = false;
-  const motion = createViewMotion();
   let travelled = 0;
-  let placed = false;
   let previousSpeed = 0;
+  let drag = null;
+  let autopilot = null;
 
-  /** Applique l'état du marcheur et les micro-mouvements à la caméra. */
   function syncCamera(view = null) {
     camera.rotation.order = 'YXZ';
-    const offsetY = view ? view.offsetY : 0;
-    const roll = view ? view.roll : 0;
-    const pitch = view ? view.pitchOffset : 0;
-    camera.position.set(state.x, state.y + WALK_DEFAULTS.eyeHeight + offsetY, state.z);
-    camera.rotation.set(state.pitch + pitch, state.yaw, roll);
+    camera.position.set(state.x, state.y + WALK_DEFAULTS.eyeHeight + (view ? view.offsetY : 0), state.z);
+    camera.rotation.set(state.pitch + (view ? view.pitchOffset : 0), state.yaw, view ? view.roll : 0);
   }
-  /** Replace l'état au point d'apparition et, si actif, la caméra. */
-  function placeAt(x, z) {
+
+  /** Place le visiteur (sol recalculé) et oriente son regard. */
+  function place({ x, z, yaw = state.yaw, pitch = 0 }) {
     const height = typeof surfaceHeightAt === 'function' ? surfaceHeightAt(x, z) : null;
-    state.x = x;
-    state.z = z;
-    state.y = typeof height === 'number' && !Number.isNaN(height) ? height : 0;
-    state.yaw = 0;
-    state.pitch = 0;
-    state.vx = 0;
-    state.vz = 0;
-    pendingYaw = 0;
-    pendingPitch = 0;
-    if (enabled) syncCamera();
+    Object.assign(state, { x, z, yaw, pitch, vx: 0, vz: 0, y: Number.isFinite(height) ? height : 0 });
+    autopilot = null;
+    syncCamera();
   }
-  /** Signale une seule fois le repli sans pointer lock. */
-  function warnLockRefused() {
-    if (lockWarned) return;
-    lockWarned = true;
-    console.warn('Mode marche : pointer lock refusé — regard relatif à la souris, curseur non capturé.');
+
+  /** Marche automatique vers un point du sol, interrompue par le clavier ou un obstacle. */
+  function goTo(x, z) {
+    autopilot = { x, z, best: Infinity, stuck: 0 };
   }
-  /** Demande le pointer lock et bascule en regard relatif dégradé s'il est refusé. */
-  function requestLock() {
-    if (!domElement || typeof domElement.requestPointerLock !== 'function') {
-      warnLockRefused();
+
+  function autopilotInput(step) {
+    const dx = autopilot.x - state.x;
+    const dz = autopilot.z - state.z;
+    const distance = Math.hypot(dx, dz);
+    autopilot.stuck = distance < autopilot.best - 0.01 ? 0 : autopilot.stuck + step;
+    autopilot.best = Math.min(autopilot.best, distance);
+    if (distance < ARRIVAL || autopilot.stuck > 0.6) {
+      autopilot = null;
       return;
     }
-    try {
-      const request = domElement.requestPointerLock();
-      if (request && typeof request.catch === 'function') request.catch(warnLockRefused);
-    } catch {
-      warnLockRefused();
-    }
+    const ux = dx / distance;
+    const uz = dz / distance;
+    const s = Math.sin(state.yaw);
+    const c = Math.cos(state.yaw);
+    const slow = Math.min(1, distance / 0.8);
+    input.forward = -(s * ux + c * uz) * slow;
+    input.strafe = (c * ux - s * uz) * slow;
+    // Le regard suit doucement la direction de marche, comme quand on se dirige vers quelqu'un.
+    input.dYaw += wrap(Math.atan2(-ux, -uz) - state.yaw) * Math.min(1, step * 2.5);
   }
-  /** Active le mode marche : caméra à `start` puis capture du curseur. */
-  function enable() {
-    if (enabled) return;
-    enabled = true;
-    keys.forward = keys.back = keys.left = keys.right = keys.run = false;
-    if (!placed) {
-      placeAt(start.x ?? 0, start.z ?? 0);
-      placed = true;
-    }
-    requestLock();
-  }
-  /** Quitte le mode marche : relâche le pointer lock et neutralise les touches. */
-  function disable() {
-    if (!enabled) return;
-    enabled = false;
-    keys.forward = keys.back = keys.left = keys.right = keys.run = false;
-    pendingYaw = 0;
-    pendingPitch = 0;
-    if (document.pointerLockElement === domElement && typeof document.exitPointerLock === 'function') {
-      document.exitPointerLock();
-    }
-  }
-  /** Applique les intentions de la frame au marcheur puis à la caméra, dt écrêté à 50 ms. */
+
   function update(dt) {
     if (!enabled) return;
     const raw = Number(dt);
@@ -126,73 +106,83 @@ export function createFirstPerson({
     input.dPitch = pendingPitch;
     pendingYaw = 0;
     pendingPitch = 0;
+    if (input.forward || input.strafe) autopilot = null;
+    else if (autopilot) autopilotInput(step);
     stepWalker(state, input, step, world);
 
-    // Mesures du frame : elles alimentent les micro-mouvements (pas, roulis, inclinaison).
     const speed = Math.hypot(state.vx, state.vz);
     travelled += speed * step;
     const acceleration = (speed - previousSpeed) / step;
     previousSpeed = speed;
-    const view = motion.update(step, {
-      speed,
-      distance: travelled,
-      yawVelocity: input.dYaw / step,
-      acceleration,
-    });
-    syncCamera(view);
+    syncCamera(
+      motion.update(step, { speed, distance: travelled, yawVelocity: input.dYaw / step, acceleration })
+    );
   }
-  /** Enregistre une touche pressée ; les flèches ne doivent pas faire défiler la page. */
+
   function handleKeyDown(event) {
     if (!enabled || isEditableTarget(event.target)) return;
-
-    // Bascule des micro-mouvements (pas, respiration, roulis) : utile pour comparer.
     if (typeof event.key === 'string' && event.key.toLowerCase() === 'm') {
       motion.setEnabled(!motion.isEnabled());
       return;
     }
-
     const action = actionFor(event);
     if (action === null) return;
-    if (action === 'run') keys.run = true;
-    else keys[action] = true;
+    keys[action] = true;
     if (typeof event.code === 'string' && event.code.startsWith('Arrow')) event.preventDefault();
   }
-  /** Enregistre une touche relâchée, même si le focus a changé entre-temps. */
   function handleKeyUp(event) {
-    if (!enabled) return;
     const action = actionFor(event);
-    if (action === null) return;
-    if (action === 'run') keys.run = false;
-    else keys[action] = false;
+    if (action !== null) keys[action] = false;
   }
-  /** Accumule le regard souris ; `invertY` retourne l'axe vertical. */
-  function handleMouseMove(event) {
-    if (!enabled) return;
-    pendingYaw -= event.movementX * LOOK_SENSITIVITY;
-    pendingPitch += (invertY ? 1 : -1) * event.movementY * LOOK_SENSITIVITY;
+  function handlePointerDown(event) {
+    if (event.target !== domElement && event.target?.tagName !== 'CANVAS') return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   }
-  /** Coupe le mode dès que le navigateur relâche le pointer lock (Échap, perte de focus). */
-  function handlePointerLockChange() {
-    if (enabled && document.pointerLockElement !== domElement) disable();
+  function handlePointerMove(event) {
+    if (!enabled || !drag || drag.id !== event.pointerId) return;
+    // Glisser « attrape » la vue : tirer vers la droite fait regarder vers la gauche.
+    pendingYaw += (event.clientX - drag.x) * DRAG_SENSITIVITY;
+    pendingPitch += (event.clientY - drag.y) * DRAG_SENSITIVITY;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
   }
-  const handlePointerLockError = () => enabled && warnLockRefused();
-  /** Replace le marcheur au point d'apparition. */
-  const reset = () => placeAt(start.x ?? 0, start.z ?? 0);
-  /** Retire tous les écouteurs et quitte le mode marche. */
-  function dispose() {
-    disable();
-    window.removeEventListener('keydown', handleKeyDown);
-    window.removeEventListener('keyup', handleKeyUp);
-    domElement.removeEventListener('mousemove', handleMouseMove);
-    document.removeEventListener('pointerlockchange', handlePointerLockChange);
-    document.removeEventListener('pointerlockerror', handlePointerLockError);
-  }
+  const handlePointerUp = () => (drag = null);
+  const clearKeys = () => Object.keys(keys).forEach((k) => (keys[k] = false));
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
-  domElement.addEventListener('mousemove', handleMouseMove);
-  document.addEventListener('pointerlockchange', handlePointerLockChange);
-  document.addEventListener('pointerlockerror', handlePointerLockError);
+  window.addEventListener('blur', clearKeys);
+  domElement.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('pointermove', handlePointerMove);
+  window.addEventListener('pointerup', handlePointerUp);
+  window.addEventListener('pointercancel', handlePointerUp);
 
-  return { enable, disable, isEnabled: () => enabled, update, reset, dispose };
+  return {
+    state,
+    place,
+    goTo,
+    update,
+    enable() {
+      if (enabled) return;
+      enabled = true;
+      clearKeys();
+      syncCamera();
+    },
+    disable() {
+      enabled = false;
+      clearKeys();
+      autopilot = null;
+      drag = null;
+    },
+    isEnabled: () => enabled,
+    dispose() {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', clearKeys);
+      domElement.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    },
+  };
 }

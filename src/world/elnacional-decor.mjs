@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 
 import { createRingChandelier } from './luminaires.mjs';
 import { MATERIALS as LX } from './materials.mjs';
+import { softBox } from './shapes.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
@@ -18,8 +19,6 @@ const MAT = {
   glass: LX.clearGlass,
   meat: new THREE.MeshStandardMaterial({ color: 0x8a2f2c, roughness: 0.75 }),
 };
-
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 
 /**
  * Ajoute une boîte mise à l'échelle.
@@ -34,8 +33,7 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, material, w, h, d, x, y, z) {
-  const mesh = new THREE.Mesh(UNIT_BOX, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;

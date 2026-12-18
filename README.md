@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-49%20unitaires%20%C2%B7%2010%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-60%20unitaires%20%C2%B7%2013%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ---
@@ -37,13 +37,49 @@ npm run dev            # http://localhost:8000/?demo
 
 | Contrôle              | Écran                                                         | VR (manettes / mains)                                  | AR (téléphone)                            |
 | --------------------- | ------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
-| Se déplacer           | `Marcher` : `ZQSD`/`WASD` + souris · `Orbite` : glisser       | poignée maintenue → rayon et anneau verts → relâcher = téléportation | —                                         |
+| Se déplacer           | glisser = regarder · `ZQSD`/`WASD`/flèches · clic au sol = y aller | poignée maintenue → rayon et anneau verts → relâcher = téléportation | —                                         |
 | Viser une table       | survol / clic                                                 | rayon : la table s'annonce, vibration légère           | toucher la table sur la maquette          |
-| Réserver              | fiche de table → « Réserver cette table »                     | gâchette ou pincement pouce-index sur une table libre  | fiche de table (DOM overlay)              |
+| Réserver              | fiche → « M’asseoir pour voir la vue » → réserver depuis la chaise | gâchette ou pincement pouce-index sur une table libre  | fiche de table (DOM overlay)              |
 | Saluer                | —                                                             | lever la main et l'agiter : le portier répond          | —                                         |
 | Poser la maquette     | —                                                             | —                                                      | viser une surface, toucher ; « Reposer »  |
 
 Détail des commandes : [docs/CONTROLS.md](docs/CONTROLS.md).
+
+---
+
+## L'expérience du client
+
+On arrive **sur le trottoir, devant la porte**, comme un vrai client. Pas de vue « maquette » : on visite à
+hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avant de réserver**.
+
+|                                                              |                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| ![Devant la porte](docs/img/app-trottoir.png)                | ![Assis à la table T13](docs/img/app-assis.png)              |
+| La porte s'ouvre à votre approche, avec sa clochette.        | Assis : bruit estimé, vue, distances à la cuisine, aux WC, au bar. |
+| ![La porte de la cuisine ouverte](docs/img/app-cuisine.png)  | ![La salle](docs/img/app-salle.png)                          |
+| Porte va-et-vient à hublot : la cuisine se voit et s'entend. | Îlots en stade, tabourets capitonnés, vraies plantes.        |
+
+- **Visite à pied uniquement.** Glisser pour regarder, clavier pour marcher, **clic au sol pour s'y rendre**
+  (le regard suit la marche). On contourne îlots, tables et plantes ; rien ne se traverse.
+- **Des portes qui vivent.** L'entrée (double vantail, clochette), la cuisine (va-et-vient qui bat deux ou
+  trois fois avant de s'arrêter) et les toilettes (grincement, pêne) s'ouvrent devant vous, devant les
+  serveurs et les passants, ou d'un clic. Derrière : une vraie cuisine carrelée et un couloir de WC,
+  éclairés à mesure que la porte s'ouvre.
+- **« M'asseoir pour voir la vue ».** Depuis la fiche d'une table libre, la caméra rejoint une chaise libre et
+  s'assoit (yeux à 1,18 m). On regarde autour de soi, on change de chaise (◀ ▶) et on réserve sans se lever.
+  La fiche affiche une **note de bruit** calculée depuis la place (cuisine, bar, entrée, WC, tables occupées
+  voisines), la vue, les distances et des conseils (« Proche de la cuisine : vous entendrez le passe »).
+- **Entendre sa future place.** Tout est synthétisé, sans fichier audio, et spatialisé (HRTF) :
+  - cuisine : hotte, plancha, casseroles, **étouffés porte fermée** ;
+  - bar : percolateur, shaker ;
+  - WC : chasse d'eau, sèche-mains ;
+  - rue : circulation, entendue par la porte ouverte ;
+  - brouhaha et verres des tables occupées.
+- **Musique de fond générative.** Un trio jazz feutré (piano électrique, contrebasse marchante, balais et
+  ride, swing à 84 BPM) joué en direct par WebAudio, jamais identique, sans droits d'auteur.
+- **Des formes, pas des cubes.** Arêtes arrondies partout, îlots de bar en stade (marbre, noyer cannelé,
+  repose-pied en laiton), tabourets tournés, bouteilles tournées, figuiers, oliviers et buis à feuilles
+  modelées, auvent courbe festonné, lanternes à potence.
 
 ---
 
@@ -128,16 +164,16 @@ La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
 
 ```
 index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
-             ├─ app/                    living-restaurant (foule + effets + son), xr-wiring (toute l'XR)
+             ├─ app/                    living-restaurant (foule, portes, effets, son), visit (marche, essai de place), xr-wiring
              ├─ core/                   renderer WebGPU, scène, PWA
              ├─ world/                  salle El Nacional, mobilier, plan des 20 tables, zones praticables
              │   └─ people/             personnages, poses et gestes, A*, serveurs, convives, visiteurs
              ├─ render/                 WGSL, flammes, particules compute
-             ├─ audio/                  brouhaha et tintements synthétisés, sources spatiales
+             ├─ audio/                  brouhaha, bruitages du lieu, musique générative, sources spatiales
              ├─ xr/                     VR : manettes, mains, haptique, téléportation, gestes, couche
              │   └─ ar/                 hit-test + ancres, plans, profondeur, lumière
              ├─ net/                    magasin local (invité) ou Supabase, même contrat ; synchronisation
-             ├─ interaction/            sélection, marche, préférences, recommandation
+             ├─ interaction/            sélection, marche, portes, essai de place, recommandation
              └─ ui/                     fiche de table, panneaux, toasts, session, HUD d'ambiance
 server.mjs   serveur de dev durci (CSP, liste noire, 405, pas de fuite de chemin)
 sw.js        service worker ; precache-manifest.js généré par scripts/build-precache.mjs
@@ -153,7 +189,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 10 parcours dans un vrai navigateur
+npm run test:e2e     # Playwright : 13 parcours dans un vrai navigateur
 npm test             # unitaires + e2e
 ```
 
@@ -164,7 +200,8 @@ npm test             # unitaires + e2e
 | [`xr`](tests/unit/xr.test.mjs)                                | rayons, téléportation refusée dans un mur, haptique, descripteurs de session, gestes, ancre suivie, plans, profondeur, ardoise |
 | [`server-security`](tests/unit/server-security.test.mjs)      | traversée de répertoire, fichiers secrets, en-têtes, XSS, pré-cache cohérent                                     |
 | [`audio-render`](tests/unit/audio-render.test.mjs)            | signal borné et reproductible, dépendances des fonctions WGSL                                                    |
-| [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur console, salle vivante, réservation + persistance, deux onglets synchronisés               |
+| [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages, grille musicale    |
+| [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :

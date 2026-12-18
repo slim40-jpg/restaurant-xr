@@ -30,6 +30,11 @@ audible est généré par le code de ce dépôt :
 | **Personnages** : convives, serveurs, barmen, chef, écailler, trancheur, hôtesse, portier, passants | Code original : segments fusionnés, couleurs par sommet, apparence tirée d'une graine | `src/world/people/*.mjs` | MIT |
 | Animations (assis, marche, manger, boire, trinquer, rire, servir…) | Code original : cinématique directe sur 13 articulations | `src/world/people/poses.mjs`, `gestures.mjs` | MIT |
 | Ambiance sonore (brouhaha, tintements) | Synthèse WebAudio originale (bruit filtré, enveloppes) | `src/audio/ambience.mjs` | MIT |
+| Bruitages du lieu (hotte, plancha, casseroles, percolateur, shaker, chasse d'eau, sèche-mains, rue, portes, clochette) | Synthèse originale : bruit filtré, partiels inharmoniques, enveloppes | `src/audio/sfx.mjs`, `sfx-street.mjs`, `venue-sounds.mjs` | MIT |
+| Musique de fond (trio jazz génératif) | Composition et synthèse originales en direct (FM, triangle filtré, bruit) ; grille II-V-I, aucune mélodie existante reprise | `src/audio/music.mjs` | MIT |
+| Formes arrondies (îlots en stade, repose-pied, arêtes adoucies) | Code original ; `RoundedBoxGeometry` des exemples three.js | `src/world/shapes.mjs`, `bar-pieces.mjs` | MIT |
+| Plantes (figuier lyre, olivier, buis), pots tournés | Code original : feuilles modelées et instanciées, graine fixe | `src/world/plants.mjs` | MIT |
+| Portes de service, cuisine et couloir des WC, auvent, lanternes | Code original (carrelage dessiné en canvas) | `src/world/service-doors.mjs`, `back-rooms.mjs`, `facade-details.mjs` | MIT |
 | Shaders WGSL (bruit, flamme, vapeur) | Code original | `src/render/wgsl-library.mjs` | MIT |
 | Particules de vapeur et de poussière | Code original (compute TSL) | `src/render/particles.mjs`, `effects.mjs` | MIT |
 | Ardoise « Ce soir » | Code original (canvas + couche XR) | `src/xr/menu-layer.mjs` | MIT |

@@ -24,6 +24,8 @@ async function openApp(page) {
   });
   await page.goto(APP);
   await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0);
+  // Carte d'accueil : on entre sans le son (pas de sortie audio en CI).
+  await page.locator('.welcome-silent').click();
   return errors;
 }
 
@@ -117,4 +119,54 @@ test('les boutons d’entrée VR et AR sont présents', async ({ page }) => {
   await openApp(page);
   await expect(page.locator('#VRButton')).toBeAttached();
   await expect(page.locator('#ARButton')).toBeAttached();
+});
+
+test('visite à pied uniquement : plus de mode orbite, le clavier fait avancer', async ({ page }) => {
+  const errors = await openApp(page);
+  await expect(page.getByRole('button', { name: 'Orbite' })).toHaveCount(0);
+  await expect(page.locator('#nav-hint')).toContainText('Glissez');
+  // La première image compile les shaders (plusieurs secondes en CI) : on garde la touche
+  // enfoncée et on attend que le visiteur ait avancé, au lieu de deviner la fin du chargement.
+  const before = await page.evaluate(() => window.__rxr.visit.walkMode.position().z);
+  await page.keyboard.down('KeyW');
+  await expect
+    .poll(() => page.evaluate(() => window.__rxr.visit.walkMode.position().z), { timeout: 30_000 })
+    .toBeLessThan(before - 0.8);
+  await page.keyboard.up('KeyW');
+  expect(errors).toEqual([]);
+});
+
+test('la porte d’entrée s’ouvre quand on s’en approche', async ({ page }) => {
+  await openApp(page);
+  expect(await page.evaluate(() => window.__rxr.life.doors.openness('entrance'))).toBeLessThan(0.1);
+  await page.evaluate(() => window.__rxr.visit.walkMode.place({ x: 7, z: 8.2, yaw: 0 }));
+  await expect
+    .poll(() => page.evaluate(() => window.__rxr.life.doors.openness('entrance')), { timeout: 30_000 })
+    .toBeGreaterThan(0.8);
+});
+
+test('s’asseoir à une table libre, changer de chaise, réserver depuis la place', async ({ page }) => {
+  const errors = await openApp(page);
+  const id = await page.evaluate(() => {
+    const table = window.__rxr.tablesGroup.children.find(
+      (t) => t.userData.status === 'available' && t.userData.capacity >= 2
+    );
+    window.__rxr.tableCard.open(table.userData);
+    return table.userData.id;
+  });
+  await page.locator('.tcard-try').click();
+  await expect(page.locator('.seat-hud')).toBeVisible();
+  await expect(page.locator('.seat-hud h2')).toContainText(id);
+  await expect(page.locator('.seat-hud [role="meter"]')).toHaveAttribute('aria-valuenow', /\d+/);
+  await expect(page.locator('#panel')).toBeHidden();
+  const chair = await page.locator('.seat-sub').textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.seat-sub')).not.toHaveText(chair ?? '');
+  await page.locator('.seat-hud [data-act="reserve"]').click();
+  await expect(page.locator('.toast')).toContainText(`Table ${id} réservée`);
+  await expect(page.locator('.seat-hud [data-act="reserve"]')).toHaveText('Déjà réservée');
+  await page.locator('.seat-hud [data-act="leave"]').click();
+  await expect(page.locator('.seat-hud')).toBeHidden();
+  expect(await page.evaluate(() => window.__rxr.visit.walkMode.isEnabled())).toBe(true);
+  expect(errors).toEqual([]);
 });

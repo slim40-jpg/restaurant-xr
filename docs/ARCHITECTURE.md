@@ -73,7 +73,7 @@ Le graphe est acyclique. Aucun module n'importe `app/` ni `main.mjs`.
 ### 3.2 Boucle de rendu (chaque image)
 
 ```
-walkMode | orbitControls
+visit.update(dt)       → marche (glisser, clavier, clic au sol) ou essai de place assis
 life.update(dt)        → foule (A*, poses, gestes, accueil) · renderer.compute(particules) · son
 xr.update(dt, frame)   → renderLayers() · [VR] survol + haptique, téléportation, gestes du corps
                          · [AR] hit-test/ancre, plans, profondeur, lumière

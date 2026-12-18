@@ -1,9 +1,10 @@
 /**
  * @file    src/interaction/walk-mode.mjs
- * @brief   Mode « marcher » : caméra à hauteur d'yeux, sol atteignable et arbitrage avec l'orbite.
+ * @brief   Visite à pied, seul mode de caméra hors casque : hauteur d'yeux, sol filtré par niveau.
  * @author  Wassim Hajji — Logique de réservation / tests
- * @date    2026-11-17
- * @role    Isole le câblage de la marche pour que le bootstrap reste du câblage pur.
+ * @date    2026-12-18
+ * @role    Isole le câblage de la marche pour que le bootstrap reste du câblage pur. Le mode
+ *          se met en pause en VR/AR (le casque pilote la caméra) et quand le client s'assoit.
  */
 
 import { createFirstPerson } from './first-person.mjs';
@@ -15,35 +16,25 @@ const MEZZANINE_THRESHOLD = 1.4;
 const STEP_UP = 0.65;
 
 /**
- * Crée le mode marche et l'arbitrage avec les contrôles orbitaux.
+ * Crée la visite à pied.
  *
- * `surfaceHeightAt(x, z)` renvoie la surface la plus haute : sans filtre, la dalle de
- * mezzanine (3,25 m) serait retenue comme sol alors qu'on marche au rez-de-chaussée,
- * sous elle. On ne retient donc une surface que si elle est atteignable depuis les
- * pieds, sinon on interroge le niveau courant.
+ * `surfaceHeightAt(x, z)` renvoie la surface la plus haute : sans filtre, une dalle d'étage
+ * serait retenue comme sol alors qu'on marche dessous. On ne retient donc une surface que si
+ * elle est atteignable depuis les pieds, sinon on interroge le niveau courant.
  *
  * @param {object} deps Dépendances fournies par le bootstrap.
  * @param {THREE.PerspectiveCamera} deps.camera Caméra pilotée.
- * @param {HTMLElement} deps.domElement Élément qui capture clavier, souris et pointer lock.
- * @param {{ enabled: boolean, update: () => void }} deps.controls Contrôles orbitaux à céder.
- * @param {Array<object>} deps.colliders Volumes bloquants (`WALK_COLLIDERS`).
- * @param {(x: number, z: number, level?: string|null) => number|null} deps.surfaceHeightAt
- *   Hauteur praticable, sensible au niveau.
+ * @param {HTMLElement} deps.domElement Élément qui reçoit le glisser.
+ * @param {Array<object>} deps.colliders Volumes bloquants.
+ * @param {(x: number, z: number, level?: string|null) => number|null} deps.surfaceHeightAt Hauteur praticable.
  * @param {{ GROUND: string, MEZZANINE: string }} deps.levels Niveaux de la scène.
- * @param {{ x: number, z: number }} [deps.start] Point d'apparition de la marche.
+ * @param {{ x: number, z: number, yaw?: number }} [deps.start] Point d'apparition.
  * @param {number} [deps.eyeHeight=1.65] Hauteur des yeux au-dessus du sol.
- * @returns {{
- *   isEnabled: () => boolean,
- *   setMode: (mode: 'walk'|'orbit') => 'walk'|'orbit',
- *   update: (dt: number) => void,
- *   groundY: () => number,
- *   dispose: () => void
- * }} Commandes du mode marche.
+ * @returns {object} Commandes de la visite.
  */
 export function createWalkMode({
   camera,
   domElement,
-  controls,
   colliders,
   surfaceHeightAt,
   levels,
@@ -52,88 +43,40 @@ export function createWalkMode({
 }) {
   let ground = 0;
 
-  /**
-   * Surface retenue pour le marcheur, filtrée par ce qu'il peut atteindre.
-   * @param {number} x Abscisse en mètres.
-   * @param {number} z Ordonnée en mètres.
-   * @returns {number|null} Altitude praticable, ou `null` hors zone.
-   */
   function surfaceForWalker(x, z) {
     if (typeof surfaceHeightAt !== 'function') return null;
-
     const highest = surfaceHeightAt(x, z, null);
     if (highest === null) return null;
     if (highest - ground <= STEP_UP) return highest;
-
     const level = ground > MEZZANINE_THRESHOLD ? levels.MEZZANINE : levels.GROUND;
     return surfaceHeightAt(x, z, level);
   }
 
-  const walk = createFirstPerson({
-    camera,
-    domElement,
-    colliders,
-    surfaceHeightAt: surfaceForWalker,
-    start,
-  });
-
-  /**
-   * Active ou désactive la marche et cède ou reprend les contrôles orbitaux.
-   * @param {'walk'|'orbit'} mode Mode demandé.
-   * @returns {'walk'|'orbit'} Mode réellement appliqué.
-   */
-  function setMode(mode) {
-    if (mode === 'walk') {
-      controls.enabled = false;
-      walk.enable();
-      return 'walk';
-    }
-
-    suspended = false;
-    walk.disable();
-    controls.enabled = true;
-    return 'orbit';
-  }
-
-  /** Mode suspendu : la marche est en pause, la caméra reste immobile. */
-  let suspended = false;
-
-  /** Suspend la marche pour laisser l'utilisateur utiliser une fiche, curseur libre. */
-  function suspend() {
-    if (!walk.isEnabled()) return;
-    suspended = true;
-    walk.disable();
-  }
-
-  /** Reprend la marche là où elle s'était arrêtée, et recapture le pointeur. */
-  function resume() {
-    if (!suspended) return;
-    suspended = false;
-    walk.enable();
-  }
-
-  /**
-   * Libère la capture du pointeur pour laisser l'utilisateur cliquer dans une fiche.
-   * @returns {void}
-   */
-  function releasePointer() {
-    if (typeof document === 'undefined') return;
-    if (document.pointerLockElement && typeof document.exitPointerLock === 'function') {
-      document.exitPointerLock();
-    }
-  }
+  const walk = createFirstPerson({ camera, domElement, colliders, surfaceHeightAt: surfaceForWalker, start });
+  walk.place(start);
 
   return {
     isEnabled: () => walk.isEnabled(),
-    releasePointer,
-    suspend,
-    resume,
-    setMode,
+    enable: () => walk.enable(),
+    disable: () => walk.disable(),
+    goTo: (x, z) => walk.goTo(x, z),
+    /** Place le visiteur et oriente son regard (ex. retour après s'être levé). */
+    place: (view) => walk.place(view),
+    /** Position courante (repère du restaurant). */
+    position: () => ({ x: walk.state.x, z: walk.state.z, yaw: walk.state.yaw, pitch: walk.state.pitch }),
     /**
-     * Avance d'une image et mémorise l'altitude des pieds.
-     * @param {number} dt Temps écoulé en secondes.
+     * Regarde un point depuis une position donnée (captures, retour au point de vue).
+     * @param {number[]} pos Position [x, y, z] (y ignoré : hauteur d'yeux).
+     * @param {number[]} target Point visé [x, y, z].
      * @returns {void}
      */
+    lookFrom(pos, target) {
+      const [x, , z] = pos;
+      const dx = target[0] - x;
+      const dz = target[2] - z;
+      const pitch = Math.atan2(target[1] - eyeHeight, Math.hypot(dx, dz));
+      walk.place({ x, z, yaw: Math.atan2(-dx, -dz), pitch });
+    },
     update: (dt) => {
       walk.update(dt);
       ground = Math.max(0, camera.position.y - eyeHeight);

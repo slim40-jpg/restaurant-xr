@@ -22,6 +22,9 @@ const VIEWS = {
   tablee: { pos: [-2.2, 1.6, -0.6], target: [-1.0, 0.85, -4.2] },
   bar: { pos: [2.6, 1.7, 1.6], target: [0.2, 1.1, -2.6] },
   ardoise: { pos: [6.75, 1.6, 6.2], target: [5.7, 1.45, 5.3] },
+  cuisine: { pos: [3.2, 1.65, -4.6], target: [3.6, 1.3, -8.0], door: 'kitchen' },
+  trottoir: { pos: [7.2, 1.65, 12.6], target: [7.0, 1.6, 7.0] },
+  assis: { seat: 'T13' },
 };
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VIEWS);
@@ -31,17 +34,23 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (error) => console.log('[pageerror]', error.message));
 
 await page.goto(`http://localhost:${PORT}/?demo&debug`);
+await page.locator('.welcome-silent').click();
 await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0, null, { timeout: 60_000 });
 await page.waitForTimeout(6000); // serveurs en route, vapeur montée
 for (const name of names) {
   const view = VIEWS[name];
   if (!view) continue;
-  await page.evaluate(({ pos, target }) => {
-    window.__rxr.camera.position.set(...pos);
-    window.__rxr.controls.target.set(...target);
-    window.__rxr.controls.update();
+  await page.evaluate(({ pos, target, seat, door }) => {
+    const { visit, life } = window.__rxr;
+    visit.seatPreview.leave();
+    if (seat) visit.seatPreview.enter(seat);
+    else visit.walkMode.lookFrom(pos, target);
+    if (door)
+      life.doors.toggle(
+        life.doors.meshes.find((m) => m.userData.doorPivot.userData.door.id === door).userData.doorPivot
+      );
   }, view);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(view.seat || view.door ? 2600 : 1500);
   await page.screenshot({ path: `${OUT}/app-${name}.png` });
   console.log(
     `${OUT}/app-${name}.png`,

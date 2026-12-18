@@ -11,6 +11,7 @@ import * as THREE from 'three/webgpu';
 import { addClock, addPlant, makeBoard } from './decor-details.mjs';
 import { ROOM_LAYOUT } from './layout.mjs';
 import { MATERIALS as LX } from './materials.mjs';
+import { softBox } from './shapes.mjs';
 
 const HALF_W = ROOM_LAYOUT.WIDTH / 2;
 const HALF_D = ROOM_LAYOUT.DEPTH / 2;
@@ -23,7 +24,6 @@ const MAT = {
   glow: LX.filament,
 };
 
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const GLOBE = new THREE.SphereGeometry(0.13, 12, 10);
 
 /**
@@ -39,8 +39,7 @@ const GLOBE = new THREE.SphereGeometry(0.13, 12, 10);
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, material, w, h, d, x, y, z) {
-  const mesh = new THREE.Mesh(UNIT_BOX, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;

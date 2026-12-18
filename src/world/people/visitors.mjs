@@ -126,6 +126,8 @@ export function createVisitors({ grid, group, seed = 99, onArrive = () => {} }) 
 
   return {
     count: () => active.size,
+    /** Positions des visiteurs en marche (ouverture des portes). */
+    walkers: () => Array.from(active, (agent) => agent.walker),
     update(dt, time) {
       nextArrival -= dt;
       if (nextArrival <= 0) {

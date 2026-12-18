@@ -10,6 +10,8 @@ import * as THREE from 'three/webgpu';
 
 import { ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
 import { MATERIALS as LX, tiled } from './materials.mjs';
+import { SERVICE_DOORS, wallSegments } from './service-doors.mjs';
+import { softBox } from './shapes.mjs';
 
 const { WIDTH, DEPTH, HEIGHT } = ROOM_LAYOUT;
 const HALF_W = WIDTH / 2;
@@ -43,7 +45,7 @@ const MAT = {
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -77,10 +79,23 @@ function buildWalls(group) {
   const cream = LX.plasterIvory;
 
   // Mur du fond : lambris cannelé laqué émeraude, la signature colorée de la salle.
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH - 1.2, 4.2), tiled(LX.emeraldFluted, 22, 1));
-  back.position.set(0, 2.1, -HALF_D + 0.13);
-  back.receiveShadow = true;
-  group.add(back);
+  // Tronçons coupés aux portes ; 22 cannelures pour 20,8 m gardent leur pas sur chaque tronçon.
+  const panel = (x, width, y, height) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, height),
+      tiled(LX.emeraldFluted, (22 * width) / (WIDTH - 1.2), 1)
+    );
+    mesh.position.set(x, y, -HALF_D + 0.13);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  const openings = SERVICE_DOORS.map((d) => ({ x: d.x, width: d.width + 0.16 }));
+  wallSegments(-(WIDTH - 1.2) / 2, (WIDTH - 1.2) / 2, openings).forEach(({ x, width }) =>
+    panel(x, width, 2.1, 4.2)
+  );
+  SERVICE_DOORS.forEach(({ x, width, height }) =>
+    panel(x, width + 0.16, (4.2 + height + 0.08) / 2, 4.2 - height - 0.08)
+  );
 
   // Mur est : plaques de marbre Calacatta sur 2,6 m, poli miroir.
   const east = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH - 1.5, 2.6), tiled(LX.calacatta, 4, 1));
@@ -102,18 +117,6 @@ function buildWalls(group) {
   woodTop.rotation.y = Math.PI / 2;
   woodTop.position.set(-HALF_W + 0.13, 5.1, 0);
   group.add(woodTop);
-}
-
-/** Portes de service et d'entrée. */
-function buildDoors(group) {
-  [
-    [KITCHEN.x, 'CUISINE'],
-    [WC.x, 'WC'],
-  ].forEach(([x]) => {
-    box(group, 1.1, 2.1, 0.08, MAT.wood, x, 1.05, -HALF_D + 0.16);
-    box(group, 0.1, 2.1, 0.12, MAT.brass, x - 0.55, 1.05, -HALF_D + 0.18);
-    box(group, 0.1, 2.1, 0.12, MAT.brass, x + 0.55, 1.05, -HALF_D + 0.18);
-  });
 }
 
 /**
@@ -160,7 +163,10 @@ function buildSigns(group) {
 
 /** Plinthes et cimaises : donnent l'échelle du volume. */
 function buildBaseboards(group) {
-  box(group, WIDTH - 0.4, 0.18, 0.06, MAT.stone, 0, 0.09, -HALF_D + 0.15);
+  const doorGaps = SERVICE_DOORS.map((d) => ({ x: d.x, width: d.width + 0.16 }));
+  wallSegments(-HALF_W + 0.2, HALF_W - 0.2, doorGaps).forEach(({ x, width }) =>
+    box(group, width, 0.18, 0.06, MAT.stone, x, 0.09, -HALF_D + 0.15)
+  );
   box(group, WIDTH - 0.4, 0.1, 0.05, MAT.brass, 0, 2.42, -HALF_D + 0.16);
   box(group, 0.06, HEIGHT - 0.4, 0.14, MAT.stone, -HALF_W + 0.16, HEIGHT / 2, HALF_D - 0.15);
 }
@@ -179,7 +185,6 @@ export function createEnvironment() {
   environment.name = 'environment';
   buildFloor(environment);
   buildWalls(environment);
-  buildDoors(environment);
   buildSigns(environment);
   buildBaseboards(environment);
   return environment;

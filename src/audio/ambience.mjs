@@ -142,6 +142,8 @@ export function createAmbience({ camera, parent }) {
 
   return {
     playing: () => Boolean(listener) && listener.context.state === 'running',
+    /** Écouteur partagé (créé au premier `start()`), pour brancher d'autres sources. */
+    listener: () => listener,
 
     async start() {
       if (!listener) {

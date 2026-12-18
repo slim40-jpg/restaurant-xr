@@ -102,3 +102,27 @@ export function insideShape(shape, x, z, margin) {
     x > shape.minX - margin && x < shape.maxX + margin && z > shape.minZ - margin && z < shape.maxZ + margin
   );
 }
+
+/**
+ * Obstacles au sol convertis en volumes de collision pour la visite à pied : le client
+ * contourne îlots, tables, plantes et vitrines comme le personnel (un disque devient son carré inscrit).
+ * @returns {Array<{ minX: number, maxX: number, minZ: number, maxZ: number, minY: number, maxY: number, kind: string }>}
+ *   Volumes au format de `WALK_COLLIDERS`.
+ */
+export function walkObstacleColliders() {
+  return buildObstacles()
+    .slice(WALK_COLLIDERS.filter((c) => c.minY < 1.5).length)
+    .map((shape) => {
+      if (shape.type === 'box') return { ...shape, minY: 0, maxY: 1.2, kind: 'furniture' };
+      const half = shape.r * 0.8;
+      return {
+        minX: shape.x - half,
+        maxX: shape.x + half,
+        minZ: shape.z - half,
+        maxZ: shape.z + half,
+        minY: 0,
+        maxY: 1.2,
+        kind: 'furniture',
+      };
+    });
+}

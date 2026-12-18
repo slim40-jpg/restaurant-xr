@@ -8,8 +8,10 @@
 
 import * as THREE from 'three/webgpu';
 
+import { createBarIsland, createBarStool } from './bar-pieces.mjs';
 import { addHangingWheels, addMaturationCase } from './elnacional-decor.mjs';
 import { MATERIALS as LX } from './materials.mjs';
+import { roundedSlab, softBox } from './shapes.mjs';
 
 /** Matériaux partagés par tous les éléments. */
 const MAT = {
@@ -29,12 +31,22 @@ const MAT = {
 
 /** Géométries réutilisées : une seule instance par forme. */
 const GEO = {
-  stool: new THREE.CylinderGeometry(0.19, 0.19, 0.06, 14),
-  stoolLeg: new THREE.CylinderGeometry(0.02, 0.02, 0.72, 8),
-  bottle: new THREE.CylinderGeometry(0.045, 0.045, 0.26, 8),
-  neck: new THREE.CylinderGeometry(0.018, 0.018, 0.1, 6),
+  // Bouteille de bordeaux tournée : culot, épaules, goulot ; la capsule est un second maillage.
+  bottle: new THREE.LatheGeometry(
+    [
+      [0, -0.13],
+      [0.04, -0.13],
+      [0.045, -0.12],
+      [0.045, 0.06],
+      [0.03, 0.11],
+      [0.016, 0.14],
+      [0.015, 0.21],
+      [0, 0.21],
+    ].map(([r, y]) => new THREE.Vector2(r, y)),
+    16
+  ),
+  neck: new THREE.CylinderGeometry(0.017, 0.017, 0.06, 10),
   oyster: new THREE.SphereGeometry(0.06, 8, 6),
-  box: new THREE.BoxGeometry(1, 1, 1),
 };
 
 /**
@@ -50,8 +62,7 @@ const GEO = {
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, material, w, h, d, x, y, z) {
-  const mesh = new THREE.Mesh(GEO.box, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -69,29 +80,16 @@ function box(parent, material, w, h, d, x, y, z) {
  */
 function addBarIsland(parent, x, z, length = 4) {
   const depth = 1.0;
+  const island = createBarIsland(length, depth);
+  island.position.set(x, 0, z);
+  parent.add(island);
 
-  box(parent, MAT.marble, length, 0.06, depth, x, 1.05, z);
-  box(parent, MAT.wood, length - 0.2, 0.9, depth - 0.2, x, 0.55, z);
-  box(parent, MAT.brass, length, 0.04, 0.06, x, 0.16, z + depth / 2 + 0.04);
-  box(parent, MAT.iron, 0.12, 0.16, depth - 0.1, x - length / 2 + 0.3, 0.08, z);
-  box(parent, MAT.iron, 0.12, 0.16, depth - 0.1, x + length / 2 - 0.3, 0.08, z);
-
-  // Tabourets côté salle.
+  // Tabourets côté salle, dosseret tourné vers la salle.
   const count = Math.max(3, Math.round(length / 1.1));
   for (let i = 0; i < count; i += 1) {
-    const sx = x - length / 2 + (length / (count + 1)) * (i + 1);
-    const sz = z - depth / 2 - 0.34;
-    const seat = new THREE.Mesh(GEO.stool, MAT.leather);
-    seat.position.set(sx, 0.74, sz);
-    seat.castShadow = true;
-    parent.add(seat);
-    [-0.1, 0.1].forEach((dx) => {
-      [-0.1, 0.1].forEach((dz) => {
-        const leg = new THREE.Mesh(GEO.stoolLeg, MAT.iron);
-        leg.position.set(sx + dx, 0.37, sz + dz);
-        parent.add(leg);
-      });
-    });
+    const stool = createBarStool();
+    stool.position.set(x - length / 2 + (length / (count + 1)) * (i + 1), 0, z - depth / 2 - 0.36);
+    parent.add(stool);
   }
 }
 
@@ -103,9 +101,12 @@ function addBarIsland(parent, x, z, length = 4) {
  * @returns {void}
  */
 function addOysterBar(parent, x, z) {
-  box(parent, MAT.wood, 3.0, 0.95, 1.0, x, 0.48, z);
-  box(parent, MAT.marble, 3.0, 0.06, 1.0, x, 0.98, z);
-  box(parent, MAT.ice, 2.6, 0.14, 0.7, x, 1.08, z);
+  const counter = createBarIsland(3.0, 1.0, { top: LX.calacatta });
+  counter.position.set(x, -0.06, z);
+  parent.add(counter);
+  const ice = new THREE.Mesh(roundedSlab(2.6, 0.7, 0.12, 0.25), MAT.ice);
+  ice.position.set(x, 1.02, z);
+  parent.add(ice);
 
   for (let i = 0; i < 14; i += 1) {
     const oyster = new THREE.Mesh(GEO.oyster, MAT.oyster);
@@ -114,9 +115,8 @@ function addOysterBar(parent, x, z) {
     parent.add(oyster);
   }
 
-  const pane = box(parent, MAT.glass, 2.8, 0.6, 0.04, x, 1.42, z - 0.42);
+  const pane = box(parent, MAT.glass, 2.8, 0.6, 0.02, x, 1.42, z - 0.42);
   pane.rotation.x = 0.5;
-  box(parent, MAT.brass, 3.0, 0.05, 0.05, x, 1.08, z + 0.48);
 }
 
 /**

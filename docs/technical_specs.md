@@ -89,7 +89,7 @@ src/
 ├── xr/             session VR, manettes et mains, haptique, téléportation, gestes, ardoise-couche
 │   └── ar/         hit-test + ancres, plans détectés, profondeur, estimation de lumière
 ├── net/            magasin local / Supabase (même contrat), synchronisation, session
-├── interaction/    sélection, pointeur, marche, orbite, recommandation, surbrillance
+├── interaction/    sélection, pointeur, marche, portes, essai de place, recommandation, surbrillance
 └── ui/             fiche de table, panneaux DOM et 3D, toasts, session, HUD d'ambiance
 ```
 

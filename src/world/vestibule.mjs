@@ -9,6 +9,7 @@
 import * as THREE from 'three/webgpu';
 
 import { PALETTE, ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
+import { softBox } from './shapes.mjs';
 
 const DOOR = ROOM_ANCHORS.entrance;
 const Z_BACK = ROOM_LAYOUT.DEPTH / 2 - 0.1;
@@ -17,6 +18,7 @@ const LEAF_W = DOOR.width / 2;
 /** Matériaux partagés. */
 const MAT = {
   steel: new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.35, metalness: 0.75 }),
+  steelDark: new THREE.MeshStandardMaterial({ color: 0x8a6f45, roughness: 0.25, metalness: 0.95 }),
   brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.3, metalness: 0.9 }),
   brassDark: new THREE.MeshStandardMaterial({ color: 0x8a6f45, roughness: 0.4, metalness: 0.8 }),
   glass: new THREE.MeshStandardMaterial({
@@ -31,8 +33,6 @@ const MAT = {
   bulb: new THREE.MeshBasicMaterial({ color: 0xfff1d6 }),
 };
 
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
-
 /**
  * Ajoute une boîte mise à l'échelle.
  * @param {THREE.Group} parent Groupe porteur.
@@ -46,8 +46,7 @@ const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, material, w, h, d, x, y, z) {
-  const mesh = new THREE.Mesh(UNIT_BOX, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -90,10 +89,9 @@ function makeSign(text, width, height) {
  * Construit un vantail vitré : cadre laiton, vitre, traverses et poignée.
  * @param {THREE.Group} parent Groupe porteur.
  * @param {number} side -1 pour le vantail gauche, +1 pour le droit.
- * @param {number} openAngle Angle d'ouverture en radians.
  * @returns {THREE.Group} Vantail pivoté sur ses gonds.
  */
-function createLeaf(parent, side, openAngle) {
+function createLeaf(parent, side) {
   const leaf = new THREE.Group();
   const width = LEAF_W - 0.04;
   const height = DOOR.height - 0.14;
@@ -113,8 +111,8 @@ function createLeaf(parent, side, openAngle) {
   // Traverse médiane.
   box(leaf, MAT.steel, width - bar * 2, 0.035, 0.05, 0, 1.35, 0);
 
-  // Poignée verticale côté jonction.
-  const handleX = side * (width / 2 - 0.09);
+  // Poignée verticale côté jonction (vers le centre de la baie).
+  const handleX = -side * (width / 2 - 0.09);
   box(leaf, MAT.steelDark, 0.028, 0.9, 0.028, handleX, 1.15, -0.07);
   [-0.38, 0.38].forEach((dy) => {
     box(leaf, MAT.steelDark, 0.03, 0.03, 0.09, handleX, 1.15 + dy, -0.035);
@@ -123,10 +121,25 @@ function createLeaf(parent, side, openAngle) {
   // Ferme-porte discret au-dessus du vantail.
   box(leaf, MAT.iron, 0.26, 0.06, 0.08, handleX * 0.6, height - 0.02, -0.05);
 
-  leaf.position.set(side * (width / 2 + 0.02), 0.02, Z_BACK);
-  leaf.rotation.y = side * openAngle;
-  parent.add(leaf);
-  return leaf;
+  // Le vantail pend à un gond placé sur le bord extérieur de la baie : il tourne autour de lui.
+  leaf.position.set(-side * (width / 2), 0, 0);
+  const pivot = new THREE.Group();
+  pivot.position.set(DOOR.x + side * (DOOR.width / 2 - 0.02), 0.02, Z_BACK);
+  pivot.add(leaf);
+  // Les portes d'un lieu recevant du public s'ouvrent vers l'extérieur (+Z).
+  pivot.userData.door = {
+    id: `entrance-${side < 0 ? 'left' : 'right'}`,
+    x: DOOR.x,
+    z: Z_BACK,
+    openAngle: side * 1.45,
+    swing: false,
+    reach: 2.2,
+  };
+  pivot.traverse((child) => {
+    if (child.isMesh) child.userData.doorPivot = pivot;
+  });
+  parent.add(pivot);
+  return pivot;
 }
 
 /**
@@ -156,11 +169,9 @@ export function createVestibule() {
   // Seuil en pierre, légèrement saillant.
   box(group, MAT.stone, DOOR.width + 0.5, 0.05, 0.62, DOOR.x, 0.025, Z_BACK - 0.1);
 
-  // Deux vantaux entrouverts vers l'extérieur.
-  const left = createLeaf(group, -1, 0.3);
-  const right = createLeaf(group, 1, 0.3);
-  left.position.x += DOOR.x;
-  right.position.x += DOOR.x;
+  // Deux vantaux fermés, qui s'ouvrent à l'approche (voir interaction/doors.mjs).
+  createLeaf(group, -1);
+  createLeaf(group, 1);
 
   // Enseigne SORTIE au-dessus du dormant, visible depuis la salle.
   const sign = makeSign('SORTIE', 1.1, 0.42);

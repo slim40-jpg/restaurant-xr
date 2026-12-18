@@ -9,6 +9,7 @@
 import * as THREE from 'three/webgpu';
 
 import { MATERIALS as LX } from './materials.mjs';
+import { softBox } from './shapes.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
@@ -35,7 +36,7 @@ const SEGMENTS = 7;
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function part(parent, material, w, h, d, x, y, z, ry = 0) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.rotation.y = ry;
   mesh.castShadow = true;

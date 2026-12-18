@@ -10,8 +10,11 @@ import * as THREE from 'three/webgpu';
 
 import { addArch, addArchedOpening, addRoundedRoom } from './arcature.mjs';
 import { ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
+import { createBackRooms } from './back-rooms.mjs';
+import { createServiceDoors, SERVICE_DOORS, wallSegments } from './service-doors.mjs';
 import { createVestibule } from './vestibule.mjs';
 import { MATERIALS as LX } from './materials.mjs';
+import { softBox } from './shapes.mjs';
 
 const { WIDTH, DEPTH, HEIGHT } = ROOM_LAYOUT;
 const HALF_W = WIDTH / 2;
@@ -58,7 +61,7 @@ const VAULT_GEO = new THREE.CylinderGeometry(RADIUS, RADIUS, DEPTH, 12, 1, true,
  * @returns {THREE.Mesh} Maillage ajouté.
  */
 function box(parent, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -68,7 +71,13 @@ function box(parent, w, h, d, material, x, y, z) {
 
 /** Murs périmétriques de 8 m, avec baies sur la façade et trou de porte à l'entrée. */
 function buildWalls(group) {
-  box(group, WIDTH, HEIGHT, 0.24, MAT.plaster, 0, HEIGHT / 2, -HALF_D);
+  // Mur du fond percé des portes de la cuisine et des WC, avec un linteau au-dessus de chaque baie.
+  wallSegments(-HALF_W, HALF_W).forEach(({ x, width }) =>
+    box(group, width, HEIGHT, 0.24, MAT.plaster, x, HEIGHT / 2, -HALF_D)
+  );
+  SERVICE_DOORS.forEach(({ x, width, height }) =>
+    box(group, width, HEIGHT - height, 0.24, MAT.plaster, x, (HEIGHT + height) / 2, -HALF_D)
+  );
   // Mur d'entrée percé d'une baie : sans ce trou, la porte se lit comme un mur peint.
   const door = ROOM_ANCHORS.entrance;
   const openLeft = door.x - door.width / 2 - 0.1;
@@ -185,6 +194,6 @@ export function createArchitecture() {
   buildVaults(architecture);
   buildColumnsAndLights(architecture);
   buildRoof(architecture);
-  architecture.add(createVestibule());
+  architecture.add(createVestibule(), createServiceDoors(), createBackRooms());
   return architecture;
 }

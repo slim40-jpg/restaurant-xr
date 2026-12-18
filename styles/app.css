@@ -76,12 +76,31 @@ body {
   pointer-events: auto;
 }
 
-#view-toggle {
+#nav-hint {
   position: absolute;
   top: 18px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 110;
+  padding: 7px 14px;
+  border: 1px solid rgba(201, 161, 74, 0.45);
+  border-radius: 999px;
+  background: rgba(13, 11, 9, 0.78);
+  color: #e6d9bf;
+  font:
+    12px/1.2 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+#app canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+#app canvas:active {
+  cursor: grabbing;
 }
 
 /* ---------- Accueil ---------- */
@@ -341,6 +360,11 @@ body.in-ar-mode #status {
     sans-serif;
 }
 body.in-ar-mode #ambience,
-body.in-ar-mode #view-toggle {
+body.in-ar-mode #nav-hint,
+body.is-seated #nav-hint,
+body.is-seated #panel,
+body.is-seated #status,
+body.is-seated #VRButton,
+body.is-seated #ARButton {
   display: none;
 }

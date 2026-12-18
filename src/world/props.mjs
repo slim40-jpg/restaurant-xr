@@ -11,8 +11,11 @@ import * as THREE from 'three';
 import { ZONES } from '../config/constants.mjs';
 import { LEVEL_HEIGHT, LEVELS, PALETTE, ROOM_ANCHORS, ROOM_LAYOUT, TABLE_CATALOGUE } from './layout.mjs';
 import { createTableware } from './tableware.mjs';
-import { MATERIALS as LX } from './materials.mjs';
+import { createBarIsland, createBarStool } from './bar-pieces.mjs';
+import { MATERIALS as LX, tiled } from './materials.mjs';
+import { createPottedPlant } from './plants.mjs';
 import { createDomePendant } from './luminaires.mjs';
+import { softBox } from './shapes.mjs';
 
 /** Hauteurs de référence du bâtiment, lues par les suspensions. */
 const { HEIGHT, GROUND_HEIGHT } = ROOM_LAYOUT;
@@ -34,10 +37,7 @@ const MAT = {
 
 /** Géométries partagées, instanciées par matériau plutôt que dupliquées par objet. */
 const GEO = {
-  stoolSeat: new THREE.CylinderGeometry(0.19, 0.19, 0.07, 16),
-  stoolLeg: new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6),
-  pot: new THREE.CylinderGeometry(0.26, 0.19, 0.42, 14),
-  leaf: new THREE.IcosahedronGeometry(0.34, 0),
+  button: new THREE.SphereGeometry(0.018, 8, 6),
   bottle: new THREE.CylinderGeometry(0.05, 0.06, 0.32, 8),
   wire: new THREE.CylinderGeometry(0.012, 0.012, 0.7, 6),
   bulb: new THREE.SphereGeometry(0.07, 8, 8),
@@ -45,7 +45,7 @@ const GEO = {
 
 /** Ajoute une boîte positionnée à un groupe parent. */
 function addBox(parent, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -62,25 +62,25 @@ function addMesh(parent, geometry, material, x, y, z) {
   return mesh;
 }
 
-/** Tabouret de bar : assise ronde, quatre pieds fins et repose-pied. */
+/** Tabouret de bar tourné vers le comptoir (dosseret côté salle). */
 function addStool(parent, x, z) {
-  addMesh(parent, GEO.stoolSeat, MAT.wine, x, 0.75, z);
-  [
-    [-0.12, -0.12],
-    [0.12, -0.12],
-    [-0.12, 0.12],
-    [0.12, 0.12],
-  ].forEach(([dx, dz]) => {
-    addMesh(parent, GEO.stoolLeg, MAT.brass, x + dx, 0.37, z + dz);
-  });
+  const stool = createBarStool(LX.velvetRust);
+  stool.position.set(x, 0, z);
+  stool.rotation.y = -Math.PI / 2;
+  parent.add(stool);
 }
 
 /** Comptoir de bar adossé au mur X = +11, avec étagère à bouteilles et tabourets. */
 function createBar(parent) {
   const { counterX, length, z } = ROOM_ANCHORS.bar;
-  addBox(parent, 0.9, 1.05, length, MAT.wine, counterX, 0.525, z);
-  addBox(parent, 1.05, 0.08, length + 0.2, MAT.wood, counterX - 0.05, 1.09, z);
-  addBox(parent, 0.05, 0.05, length - 0.2, MAT.brass, counterX - 0.5, 0.2, z);
+  // Comptoir en stade, tourné d'un quart de tour pour longer le mur.
+  const counter = createBarIsland(length, 1.05, {
+    top: LX.calacatta,
+    body: tiled(LX.emeraldFluted, length * 1.5, 1),
+  });
+  counter.rotation.y = Math.PI / 2;
+  counter.position.set(counterX - 0.05, 0, z);
+  parent.add(counter);
   addBox(parent, 0.35, 0.05, length - 0.4, MAT.wood, 10.85, 1.7, z);
   addBox(parent, 0.35, 0.05, length - 0.4, MAT.wood, 10.85, 2.2, z);
 
@@ -98,27 +98,29 @@ function createBar(parent) {
 /** Banquette capitonnée continue le long du mur du fond (Z = −7). */
 function createBanquettes(parent) {
   const z = -6.68;
-  addBox(parent, 13.2, 0.45, 0.65, MAT.wine, -3.0, 0.45, z);
-  addBox(parent, 13.2, 0.85, 0.14, MAT.wine, -3.0, 0.92, z - 0.3);
-  addBox(parent, 0.18, 0.62, 0.72, MAT.woodDark, -9.68, 0.5, z);
-  addBox(parent, 0.18, 0.62, 0.72, MAT.woodDark, 3.68, 0.5, z);
+  // Socle en noyer, assise en velours bombée, dossier en coussins capitonnés indépendants.
+  addBox(parent, 13.2, 0.2, 0.62, MAT.woodDark, -3.0, 0.1, z + 0.02);
+  addBox(parent, 13.2, 0.2, 0.64, MAT.wine, -3.0, 0.32, z);
   for (let i = 0; i < 15; i += 1) {
-    addBox(parent, 0.03, 0.8, 0.12, MAT.charcoal, -9.5 + i * 0.9, 0.92, z - 0.2);
+    const cushion = addBox(parent, 0.84, 0.62, 0.16, MAT.wine, -9.18 + i * 0.88, 0.82, z - 0.24);
+    cushion.rotation.x = -0.12;
+    addMesh(parent, GEO.button, MAT.brass, -9.18 + i * 0.88, 0.86, z - 0.15);
   }
+  addBox(parent, 0.16, 0.7, 0.7, MAT.woodDark, -9.68, 0.35, z);
+  addBox(parent, 0.16, 0.7, 0.7, MAT.woodDark, 3.68, 0.35, z);
 }
 
 /** Plantes en pot low-poly réparties dans les coins de la salle. */
 function createPlants(parent) {
   [
-    [-10.3, 6.4, 1.1],
-    [9.7, 6.2, 1.15],
-    [10.2, -6.4, 0.95],
-    [4.3, 6.0, 0.85],
-  ].forEach(([x, z, scale]) => {
-    addMesh(parent, GEO.pot, MAT.terracotta, x, 0.21 * scale, z).scale.setScalar(scale);
-    addMesh(parent, GEO.leaf, MAT.plant, x, 0.7 * scale, z).scale.setScalar(scale);
-    addMesh(parent, GEO.leaf, MAT.plantDark, x + 0.18, 0.95 * scale, z - 0.1).scale.setScalar(scale * 0.7);
-    addMesh(parent, GEO.leaf, MAT.plant, x - 0.16, 1.05 * scale, z + 0.12).scale.setScalar(scale * 0.6);
+    [-10.3, 6.4, 1.15, 'olive', 'sand'],
+    [9.7, 6.2, 1.1, 'fiddle', 'ceramic'],
+    [10.2, -6.4, 1.0, 'fiddle', 'brass'],
+    [4.3, 6.0, 0.8, 'boxwood', 'brass'],
+  ].forEach(([x, z, scale, kind, pot], i) => {
+    const plant = createPottedPlant({ kind, scale, seed: i + 3, pot });
+    plant.position.set(x, 0, z);
+    parent.add(plant);
   });
 }
 
@@ -147,9 +149,12 @@ function createSconces(parent) {
 /** Borne d'accueil, portemanteau et tableau du menu près de l'entrée. */
 function createAccents(parent) {
   const { x, z } = ROOM_ANCHORS.hostDesk;
-  addBox(parent, 1.0, 1.0, 0.55, MAT.wood, x, 0.5, z);
-  addBox(parent, 1.12, 0.06, 0.66, MAT.brass, x, 1.03, z);
-  addBox(parent, 0.34, 0.03, 0.24, MAT.cream, x, 1.07, z - 0.05);
+  // Pupitre d'accueil : fût cannelé en stade, plateau de marbre, livre de réservations.
+  const desk = createBarIsland(1.0, 0.55, { top: LX.calacatta });
+  desk.position.set(x, -0.04, z);
+  parent.add(desk);
+  addBox(parent, 0.34, 0.03, 0.24, MAT.cream, x, 1.065, z - 0.05);
+  addMesh(parent, GEO.bulb, MAT.bulb, x + 0.36, 1.12, z - 0.12).scale.set(0.6, 0.9, 0.6);
 
   addBox(parent, 0.05, 0.9, 0.7, MAT.brass, 10.9, 1.8, 5.4);
   addBox(parent, 0.02, 0.78, 0.58, MAT.charcoal, 10.86, 1.8, 5.4);

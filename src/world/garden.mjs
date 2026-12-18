@@ -10,13 +10,13 @@ import * as THREE from 'three';
 
 import { LEVEL_HEIGHT, LEVELS, PALETTE, ROOM_ANCHORS, TABLE_CATALOGUE } from './layout.mjs';
 import { createTable } from './furniture.mjs';
+import { softBox } from './shapes.mjs';
 
 const TERRACE = ROOM_ANCHORS.terrace;
 const PERGOLA = ROOM_ANCHORS.pergola;
 const ENTRANCE = ROOM_ANCHORS.entrance;
 
 /** Une seule boîte unitaire mise à l'échelle : géométrie mutualisée pour tout le jardin. */
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 /** Ampoule de guirlande : 6 × 4 segments suffisent à lire une sphère à 4 cm. */
 const BULB_GEO = new THREE.SphereGeometry(0.055, 6, 4);
 
@@ -36,8 +36,7 @@ const MAT = {
 
 /** Ajoute une boîte positionnée à un groupe parent. */
 function addBox(parent, w, h, d, material, x, y, z) {
-  const mesh = new THREE.Mesh(UNIT_BOX, material);
-  mesh.scale.set(w, h, d);
+  const mesh = new THREE.Mesh(softBox(w, h, d), material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
   mesh.receiveShadow = true;

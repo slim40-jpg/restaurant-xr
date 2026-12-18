@@ -23,7 +23,6 @@ const RESERVE_LABELS = Object.freeze({
   unavailable: 'Indisponible',
 });
 
-/** Compteur d'identifiants uniques pour les titres de boîte de dialogue. */
 let cardCounter = 0;
 
 /** Feuille de style locale, préfixée `tcard-` pour éviter toute collision. */
@@ -51,7 +50,9 @@ const STYLE_TEXT = `
 .tcard-item-price { grid-area: price; color: #d8bd8f; white-space: nowrap; } .tcard-item-desc { grid-area: desc; color: #8e8ea6; font-size: 11.5px; }
 .tcard-item-tag { margin-left: 6px; padding: 0 5px; border-radius: 999px; background: rgba(176, 140, 87, 0.16);
   color: #cbb489; font-size: 10px; text-transform: uppercase; }
-.tcard-foot { padding: 12px 16px 14px; border-top: 1px solid rgba(176, 140, 87, 0.28); }
+.tcard-foot { display: grid; gap: 8px; padding: 12px 16px 14px; border-top: 1px solid rgba(176, 140, 87, 0.28); }
+.tcard-try { width: 100%; padding: 9px 12px; border: 1px solid #b08c57; border-radius: 10px; background: transparent;
+  color: #f0dcb4; font: 600 13px system-ui, sans-serif; cursor: pointer; } .tcard-try:hover { background: rgba(176, 140, 87, 0.14); }
 .tcard-reserve { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #b08c57;
   color: #1a1206; font: 600 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
 .tcard-reserve:hover:not(:disabled) { background: #c39d63; } .tcard-reserve:disabled {
@@ -59,11 +60,7 @@ const STYLE_TEXT = `
 .tcard-close:focus-visible, .tcard-reserve:focus-visible { outline: 2px solid #e6c88f; outline-offset: 2px; }
 `;
 
-/**
- * Convertit une couleur numérique de constante en valeur CSS hexadécimale.
- * @param {number|string|undefined} value Couleur `0xrrggbb` ou chaîne CSS.
- * @returns {string} Couleur CSS exploitable.
- */
+/** Couleur numérique `0xrrggbb` (ou chaîne CSS) → valeur CSS. */
 function colorToCss(value) {
   if (typeof value === 'number') return `#${value.toString(16).padStart(6, '0')}`;
   return typeof value === 'string' && value ? value : '#ffffff';
@@ -72,12 +69,12 @@ function colorToCss(value) {
 /**
  * Crée la fiche d'une table et son panneau latéral.
  * @param {{ container?: HTMLElement, onReserve?: (table: Object) => void,
- *   onClose?: () => void }} [options] Conteneur d'accueil, rappel de réservation et rappel de fermeture
- *   déclenchée par l'utilisateur (bouton × ou touche Échap).
+ *   onClose?: () => void, onTrySeat?: (table: Object) => void }} [options] Conteneur d'accueil, rappel de
+ *   réservation, rappel de fermeture (bouton × ou Échap) et essai de la place.
  * @returns {{ element: HTMLElement, open: (table: Object) => void, close: () => void,
  *   isOpen: () => boolean }} Fiche montée et son API.
  */
-export function createTableCard({ container, onReserve, onClose } = {}) {
+export function createTableCard({ container, onReserve, onClose, onTrySeat } = {}) {
   const host = container || document.body;
   const uid = `tcard-${++cardCounter}`;
   let currentTable = null;
@@ -99,6 +96,7 @@ export function createTableCard({ container, onReserve, onClose } = {}) {
       <dl class="tcard-facts"></dl>
     </div>
     <footer class="tcard-foot">
+      <button class="tcard-try" type="button">🪑 M’asseoir pour voir la vue</button>
       <button class="tcard-reserve" type="button">Réserver cette table</button>
     </footer>
   `;
@@ -107,6 +105,7 @@ export function createTableCard({ container, onReserve, onClose } = {}) {
   const closeButton = element.querySelector('.tcard-close');
   const facts = element.querySelector('.tcard-facts');
   const reserveButton = element.querySelector('.tcard-reserve');
+  const tryButton = element.querySelector('.tcard-try');
   element.querySelector('.tcard-body').appendChild(createMenuList());
 
   /** Ajoute une paire terme / valeur aux caractéristiques. */
@@ -168,9 +167,7 @@ export function createTableCard({ container, onReserve, onClose } = {}) {
   }
 
   /** Ferme la fiche sur la touche Échap. */
-  function handleKeydown(event) {
-    if (event.key === 'Escape' && !element.hidden) requestClose();
-  }
+  const handleKeydown = (event) => event.key === 'Escape' && !element.hidden && requestClose();
 
   /** Ouvre la fiche sur une table et reconstruit son contenu à chaque appel. */
   function open(table) {
@@ -186,11 +183,14 @@ export function createTableCard({ container, onReserve, onClose } = {}) {
   }
 
   /** Indique si la fiche est actuellement visible. */
-  function isOpen() {
-    return !element.hidden;
-  }
+  const isOpen = () => !element.hidden;
 
   closeButton.addEventListener('click', requestClose);
+  tryButton.addEventListener('click', () => {
+    const table = currentTable;
+    close();
+    if (table && typeof onTrySeat === 'function') onTrySeat(table);
+  });
   reserveButton.addEventListener('click', () => {
     if (currentTable && typeof onReserve === 'function') onReserve(currentTable);
   });

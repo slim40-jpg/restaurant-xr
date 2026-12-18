@@ -131,6 +131,9 @@ export function createCrowd({ tablesGroup, onGreet = () => {}, density = 0.85 })
       }
     },
 
+    /** Personnel et visiteurs en mouvement : les portes s'ouvrent devant eux. */
+    walkers: () => [...staff.agents.map((agent) => agent.walker), ...visitors.walkers()],
+
     stats() {
       let diners = 0;
       parties.forEach((p) => (diners += p.diners.length));
