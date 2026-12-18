@@ -1,32 +1,37 @@
 /**
- * @file    src/ui/logout-button.mjs
- * @brief   Bouton de déconnexion.
- * @author  Hazem Bellili
- * @date    2026-11-25
- * @role    Affiche un bouton et déconnecte l'utilisateur.
+ * @file    src/ui/logout.mjs
+ * @brief   Pastille de session : utilisateur courant, mode (compte / invité) et sortie.
+ * @author  Hazem Bellili — Intégration assets / UI
+ * @date    2026-12-18
+ * @role    Affiche qui réserve et permet de changer de compte ; recharge la page à la sortie.
  */
 
-import { signOut } from '../interaction/auth.mjs';
+import { escapeHtml } from './escape-html.mjs';
 
-export function createLogoutButton(container) {
-  const btn = document.createElement('button');
-  btn.textContent = 'Déconnexion';
-  btn.style.cssText = `
-    position: fixed; top: 18px; right: 18px; z-index: 1000;
-    padding: 8px 16px; background: #ef4444; color: white;
-    border: none; border-radius: 6px; cursor: pointer;
-    font-weight: bold; font-family: system-ui, sans-serif;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-  `;
-  
-  btn.addEventListener('click', async () => {
-    btn.textContent = '...';
-    btn.disabled = true;
-    await signOut();
-    // Reload the page to reset the 3D scene and show the login form
+/**
+ * Crée la pastille de session.
+ * @param {HTMLElement} container Parent DOM.
+ * @param {{ label: string, signOut?: () => Promise<void> }} user Utilisateur de la session.
+ * @param {{ mode: string }} store Magasin actif (pour afficher « temps réel » ou « local »).
+ * @param {() => void} onLeave Rappel exécuté avant rechargement (oubli du mode invité).
+ * @returns {HTMLElement} La pastille insérée.
+ */
+export function createLogoutButton(container, user, store, onLeave = () => {}) {
+  const chip = document.createElement('div');
+  chip.id = 'session-chip';
+  chip.innerHTML = `
+    <span class="session-dot ${store.mode === 'supabase' ? 'is-live' : 'is-local'}"></span>
+    <span class="session-label">${escapeHtml(user.label)}</span>
+    <span class="session-mode">${store.mode === 'supabase' ? 'Supabase · temps réel' : 'local · multi-onglets'}</span>
+    <button type="button">${user.signOut ? 'Déconnexion' : 'Changer'}</button>`;
+
+  chip.querySelector('button').addEventListener('click', async (event) => {
+    event.currentTarget.disabled = true;
+    await user.signOut?.();
+    onLeave();
     window.location.reload();
   });
 
-  container.appendChild(btn);
-  return btn;
+  container.appendChild(chip);
+  return chip;
 }

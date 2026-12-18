@@ -32,11 +32,13 @@ export function createScene() {
  * à l'étage et sur la terrasse. La terrasse ne reçoit que deux ponctuelles : les guirlandes
  * du jardin sont émissives, jamais lumineuses, pour tenir le budget de rendu.
  * @param {THREE.Scene} scene Scène à éclairer.
- * @returns {void}
+ * @returns {{ ambient: THREE.AmbientLight, hemisphere: THREE.HemisphereLight, daylight: THREE.DirectionalLight }}
+ *   Lumières pilotées ensuite par l'estimation de lumière WebXR.
  */
 export function addLighting(scene) {
-  scene.add(new THREE.AmbientLight(0xffffff, 0.32));
-  scene.add(new THREE.HemisphereLight(0x9fb6d8, 0x3a2a1c, 0.55));
+  const ambient = new THREE.AmbientLight(0xffffff, 0.32);
+  const hemisphere = new THREE.HemisphereLight(0x9fb6d8, 0x3a2a1c, 0.55);
+  scene.add(ambient, hemisphere);
 
   // Lumière froide de la baie (X négatif) : source principale et ombres portées. La carte
   // couvre désormais la terrasse (z jusqu'à 16) : 26 m de côté et 60 m de portée.
@@ -73,4 +75,6 @@ export function addLighting(scene) {
     lamp.position.set(x, y, z);
     scene.add(lamp);
   });
+
+  return { ambient, hemisphere, daylight };
 }
