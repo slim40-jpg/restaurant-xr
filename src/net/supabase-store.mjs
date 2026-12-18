@@ -52,6 +52,9 @@ export function createSupabaseStore(supabase) {
       const { error } = await supabase
         .from('reservations')
         .insert({ table_id: backendId, user_id: user.id, guest_name: user.email });
+      // 23505 : l'index unique `one_active_reservation_per_table` a refusé un doublon simultané.
+      if (error?.code === '23505')
+        return { error: 'Cette table vient d’être réservée par quelqu’un d’autre.' };
       if (error) return { error: 'La réservation a échoué. Réessayez.' };
       return { success: true };
     },
