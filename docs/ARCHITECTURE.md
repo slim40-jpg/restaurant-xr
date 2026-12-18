@@ -1,172 +1,131 @@
 # Architecture logicielle — Restaurant XR
 
-| Version | 0.1.0 |
+| Version | 0.9.0 |
 | --- | --- |
-| Jalon | W1 |
-| Date | 2026-11-10 |
+| Jalon | W6 |
+| Date | 2026-12-18 |
 
-Ce document décrit **comment** les modules s'articulent et **pourquoi** les
-frontières ont été placées là. Les exigences sont dans
-`docs/technical_specs.md` ; les décisions dans `docs/adr/`.
+Ce document décrit **comment** les modules s'articulent et **pourquoi** les frontières sont placées
+là. Les exigences sont dans [`technical_specs.md`](technical_specs.md) et les décisions dans
+[`adr/`](adr/). Le graphe ci-dessous a été relevé dans les `import` réels du code
+(`grep "from '../"` par dossier), pas dessiné de mémoire.
 
 ---
 
 ## 1. Vue en couches
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  Amorçage            main.js                                 │
-│  (câblage, boucle de rendu, redimensionnement)               │
-└───────────────┬──────────────────────────────────────────────┘
-                │ assemble
-┌───────────────▼──────────┐   ┌──────────────────────────────┐
-│  Monde 3D                │   │  Entrées / XR                │
-│  world/environment.js    │   │  xr/controllers.js           │
-│  world/furniture.js      │   │  interaction/selection.js    │
-│  world/restaurant.js     │   │                              │
-└───────────────┬──────────┘   └───────────────┬──────────────┘
-                │ lit / mute l'état             │ produit des événements
-┌───────────────▼───────────────────────────────▼──────────────┐
-│  Présentation        ui/status-panel.js                       │
-└───────────────┬──────────────────────────────────────────────┘
-                │
-┌───────────────▼──────────────────────────────────────────────┐
-│  Socle technique     core/renderer.js · core/scene.js         │
-│  Constantes          config/constants.js                      │
-└──────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Amorçage     main.mjs — câblage, boucle de rendu, redimensionnement (≤ 200 l.) │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ Composition  app/living-restaurant.mjs   foule + effets + son + HUD             │
+│              app/xr-wiring.mjs           VR, mains, gestes, couche, AR          │
+├──────────────────────┬────────────────────────┬───────────────────────────────┤
+│ XR                   │ Rendu & son             │ Réseau & interaction           │
+│ xr/  (VR, couche)    │ render/ (WGSL, compute) │ net/ (magasins, synchro)       │
+│ xr/ar/ (capteurs AR) │ audio/  (synthèse, 3D)  │ interaction/ (sélection, marche)│
+│                      │                         │ ui/ (DOM, panneaux)            │
+├──────────────────────┴────────────────────────┴───────────────────────────────┤
+│ Monde        world/ (salle, mobilier, plan)   world/people/ (personnages, IA)  │
+├───────────────────────────────────────────────────────────────────────────────┤
+│ Socle        core/ (renderer, scène, PWA)     config/constants.mjs             │
+└───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Règle de lecture : une flèche descendante est une dépendance autorisée ; une
-flèche montante ne doit jamais exister.
+Une couche n'importe que des couches **au-dessous** d'elle. `world/` n'importe que `config/` : il
+ne produit que des `Object3D` et des données, sans rien savoir de l'XR, du réseau ni du DOM. C'est
+pour cela que la foule entière se simule sous Node ([`tests/unit/people.test.mjs`](../tests/unit/people.test.mjs)).
 
----
+## 2. Graphe de dépendances entre dossiers
 
-## 2. Graphe de dépendances
+| Dossier | Importe |
+| --- | --- |
+| `config/` | — (feuille) |
+| `world/`, `world/people/` | `config` |
+| `core/` | `config`, `ui/webgpu-gate` (écran de blocage sans WebGPU) |
+| `render/` | `config`, `world` (positions des îlots de bar) |
+| `audio/` | `world` (graine aléatoire) |
+| `xr/`, `xr/ar/` | `config`, `world` (rayons des tables, plan) |
+| `net/` | `config`, `world/table-colors`, `ui/auth-panel` |
+| `interaction/` | `config`, `core` |
+| `ui/` | `config`, `core`, `interaction` |
+| `app/` | `xr`, `render`, `audio`, `world`, `ui`, `config` |
+| `main.mjs` | tout le reste ; n'est importé par personne |
 
-```
-main.js ──┬──> config/constants
-          ├──> core/renderer ─────────> three/webgpu, three/addons
-          ├──> core/scene ────────────> three, config
-          ├──> world/restaurant ──────> world/{layout,environment,props,furniture}, config
-          ├──> xr/controllers ────────> three, three/addons
-          ├──> interaction/selection ─> three, config
-          ├──> interaction/recommend ─> config
-          ├──> interaction/highlight ─> three, config
-          ├──> interaction/pointer ───> three
-          ├──> interaction/controls ──> three/addons
-          ├──> ui/preferences ────────> config, interaction/recommend
-          ├──> ui/status-panel ───────> config
-          ├──> ui/status-panel-3d ────> three, config
-          ├──> ui/status-fanout
-          └──> ui/backend-badge ──────> three/webgpu
-```
-
-Le graphe est acyclique. `config/constants.mjs` est une feuille : elle n'importe
-rien, ce qui la rend testable et sans effet de bord. `ui/status-fanout.mjs` est le
-seul module qui connaît plusieurs panneaux à la fois : il permet de publier un
-même état sur le DOM (desktop) et sur le panneau 3D (VR) sans que
-`interaction/**` sache combien de supports existent.
-
-`world/layout.mjs` est une **donnée**, pas du code : il ne construit rien. C'est ce
-qui permet à `interaction/recommend.mjs` de classer les tables sans jamais toucher
-à Three.js, et à `tests/smoke.html` de vérifier le classement sans navigateur 3D.
-
----
+Le graphe est acyclique. Aucun module n'importe `app/` ni `main.mjs`.
 
 ## 3. Flux d'exécution
 
 ### 3.1 Amorçage
 
-```
-main.js
-  1. createXRRenderer({ container })  → canvas monté, XR activé, repli WebGL2 armé
-  2. createScene()                    → { scene, camera }
-  3. addLighting(scene)               → ambiante + directionnelle + ponctuelle
-  4. buildRestaurant()                → { restaurant, tablesGroup }
-     scene.add(restaurant)
-  5. createWorldStatusPanel()         → panneau 3D ajouté à la scène
-     createStatusFanout([panneau DOM, panneau 3D])
-  6. setupControllers(renderer, scene) → { controller, grip, button }
-  7. createSelectionService(...)       → { select(ray) }
-     controller.addEventListener('selectstart', createSelectionHandler(...))
-     enablePointerSelection({ domElement, camera, select })
-  8. createOrbitControls + bindControlsToXR
-  9. xrRenderer.setAnimationLoop(...)  → boucle synchronisée casque
- 10. window.addEventListener('resize', ...)
-```
+1. `main.mjs` crée le renderer WebGPU, la scène et l'éclairage, puis construit la salle
+   (`world/restaurant.mjs`).
+2. `createLivingRestaurant` installe la foule. Une tablée est assise à chaque table occupée, un
+   chevalet est posé sur chaque table réservée, le personnel et les passants démarrent. S'y ajoutent
+   les effets (flammes WGSL, vapeur et poussière en compute) et les sources sonores.
+3. `createXRWiring` installe les manettes, les mains, la téléportation, les gestes, l'ardoise en
+   couche XR et le mode AR.
+4. La session de réservation s'ouvre **sans bloquer le rendu**.
+   - En mode invité, c'est le magasin local.
+   - Sinon, Supabase est chargé à la demande, avec un délai maximal de 4 s ; en cas d'échec, on
+     revient au magasin local.
 
-Aucune règle métier dans `main.mjs` : il ne connaît que des noms de fonctions.
-
-### 3.2 Boucle de rendu
-
-`renderer.setAnimationLoop(cb)` est utilisé et non `requestAnimationFrame` :
-en session XR, la boucle doit être pilotée par `XRSession.requestAnimationFrame`,
-sinon le rendu se désynchronise du casque et provoque un malaise. Cette contrainte
-est structurelle, pas stylistique.
-
-### 3.3 Sélection d'une table
+### 3.2 Boucle de rendu (chaque image)
 
 ```
-source du rayon                      service commun
-─────────────────                    ──────────────
-selectstart (manette) ──┐
-                        ├──> createSelectionService.select(ray)
-clic souris (pointer) ──┘            │
-                                     ├── intersectObjects(tablesGroup.children, true)
-                                     ├── remontée de hiérarchie → userData.isTable
-                                     ├── available → reserved + marqueur jaune
-                                     └── statusPanel.* (fanout DOM + 3D)
+walkMode | orbitControls
+life.update(dt)        → foule (A*, poses, gestes, accueil) · renderer.compute(particules) · son
+xr.update(dt, frame)   → renderLayers() · [VR] survol + haptique, téléportation, gestes du corps
+                         · [AR] hit-test/ancre, plans, profondeur, lumière
+highlighter · badge · renderer.render(scene, camera)
 ```
 
-Deux adaptateurs produisent un `THREE.Ray`, un seul service applique la règle
-métier. Ajouter demain une source (manette gauche, regard, téléportation) ne
-touche pas à la machine à états.
+### 3.3 Une réservation, de bout en bout
 
-Point de conception : la remontée de hiérarchie est nécessaire car le rayon touche
-le plateau, le pied ou une chaise — jamais le `Group` de la table. Le marqueur est
-référencé dans `userData` pour éviter de le retrouver par inspection de géométrie
-(`geometry.type === 'CylinderGeometry'`), technique fragile qui cassait dès qu'un
-meuble changeait de forme.
+```
+geste (clic / gâchette / pincement / toucher AR)
+  → table visée (Raycaster à l'écran, sphères englobantes en XR : xr/table-ray.mjs)
+  → reserveTable(table) → reservationSync.reserve → store.reserve      [net/]
+       local    : localStorage + BroadcastChannel → autres onglets
+       supabase : INSERT ; index unique partiel → 23505 si doublon ; Realtime → autres clients
+  → succès : setTableStatus → onStatusChange
+       → crowd.setTableStatus  (tablée ou chevalet RESERVADO)          [world/people/]
+       → effects / ambience    (émetteurs de vapeur, sources sonores)  [render/, audio/]
+       → ardoise.refresh()     (couche XR)                             [xr/menu-layer]
+       → haptique 'success' en VR, toast à l'écran
+```
 
----
+## 4. La salle vivante (`world/people/`)
 
-## 4. Points d'extension prévus
-
-| Extension | Où intervenir | Sans toucher à |
-| --- | --- | --- |
-| Ajouter une table | `world/layout.mjs` → `TABLE_CATALOGUE` (position, zone, capacité) | tout le reste |
-| Ajouter une zone ou une caractéristique | `config/constants.mjs` (`ZONES`, `TABLE_FEATURES`, libellés) puis `world/layout.mjs` | `world/environment.mjs` |
-| Ajouter un critère de recommandation | `interaction/recommend.mjs` (barème de score) | `world/**`, `ui/**` |
-| Ajouter un état de table | `constants.mjs` (couleur + libellé) puis `selection.mjs` | `world/**` |
-| Nouvelle interaction (téléportation) | `xr/locomotion.js` + `interaction/teleport.js` | `world/**`, `ui/**` |
-| Panneau de statut 3D | **fait** : `ui/status-panel-3d.mjs` implémente le même contrat que le panneau DOM, diffusé par `ui/status-fanout.mjs` | `interaction/**` |
-| Persistance | ajouter `src/net/sync.mjs` consommant la même machine à états | `world/**`, `core/**` |
-| Nouveau backend de rendu | `core/renderer.mjs` uniquement (le reste ne connaît que `getRenderer()`) | `world/**`, `ui/**` |
-
-Le contrat d'interface de `ui/status-panel.mjs` (`showTable`, `showReserved`,
-`showNoTarget`, `setMessage`) est volontairement indépendant du DOM : il permet
-de basculer vers un panneau 3D en W4 sans modifier le module d'interaction.
-
----
+| Module | Rôle |
+| --- | --- |
+| `rng`, `appearance` | hasard à graine (mulberry32) → peau, coiffure, tenue par rôle |
+| `body-parts`, `person` | personnage articulé : segments fusionnés, un seul matériau à couleurs par sommet |
+| `poses`, `gestures` | cibles d'articulations (assis, debout, marche, plateau) et gestes (manger, trinquer…) |
+| `nav-obstacles`, `nav-grid` | grille 0,15 m gonflée du rayon d'un agent ; A* avec tas binaire et lissage par ligne de vue |
+| `path-follower`, `agent` | marche le long du chemin, file de tâches `walk / wait+gesture / call` |
+| `diners`, `table-life` | tablées assises selon l'état de la table, couverts et chevalet |
+| `staff`, `visitors`, `crowd` | serveurs en boucle de service, postes fixes, accueil, passants ; orchestration |
 
 ## 5. Invariants d'architecture
 
-1. `world/**` ne lit jamais le statut d'une table : il le reçoit en paramètre.
-2. `interaction/**` est le seul endroit où une transition d'état est déclenchée.
-3. `ui/**` ne connaît que le contrat des panneaux et Three.js pour le rendu texte : il ne lit jamais l'état d'une table, il le reçoit.
-4. `core/**` ignore l'existence des tables.
-5. Aucun module hors `main.mjs` n'ajoute d'objet à la scène racine (sauf
-   `xr/controllers.mjs`, qui gère son propre cycle de vie).
-6. Une constante affichée à l'utilisateur n'est jamais dupliquée en dur.
-
----
+1. `main.mjs` ne contient aucune règle métier et reste sous 200 lignes. Ces deux points sont
+   vérifiés par `check:headers`.
+2. Chaque fichier de `src/` porte un bloc `@file @brief @author @date @role`, et chaque fonction
+   porte sa JSDoc.
+3. Le **contrat de magasin** (`fetchStates / reserve / cancel / subscribe`) est l'unique frontière
+   réseau. Changer de backend ne touche ni au monde ni à l'XR.
+4. L'état d'une table n'est appliqué qu'après la confirmation du magasin. L'interface ne montre
+   jamais un faux succès.
+5. Les modules XR consomment des objets WebXR **injectés** (frame, source, session). Ils se testent
+   donc avec des doublures, sans casque.
+6. La liste de pré-cache n'est jamais écrite à la main (`scripts/build-precache.mjs`).
 
 ## 6. Index des décisions d'architecture
 
-| ADR | Sujet | Statut |
-| --- | --- | --- |
-| [0001](adr/0001-modularisation.md) | Modularisation de `main.mjs` | Accepté |
-| [0002](adr/0002-strategie-documentation.md) | Séparation README / `docs/` | Accepté |
-| 0003 | Téléportation (locomotion) | Prévu W4 |
-| 0004 | Backend multi-utilisateur | Prévu W5 |
-| 0005 | WebGPURenderer et repli WebGL2 | Accepté (voir `docs/MIGRATION_R160_R187.md`) |
+| ADR | Décision |
+| --- | --- |
+| [0001](adr/0001-modularisation.md) | Modularisation en ES modules par responsabilité |
+| [0002](adr/0002-strategie-documentation.md) | Stratégie de documentation |
+| *(à rédiger)* 0003 | Personnages procéduraux plutôt que modèles GLB : poids, licence, animation pilotée par l'état |
+| *(à rédiger)* 0004 | Supabase + magasin local au même contrat plutôt qu'une API maison |

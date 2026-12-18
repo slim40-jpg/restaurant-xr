@@ -4,125 +4,104 @@
 | --- | --- |
 | Projet | Restaurant XR — plateforme immersive de réservation |
 | Équipe | Slim Selmi · Hazem Bellili · Wassim Hajji |
-| Version du document | 2.0 (jalon W1) |
-| Dernière mise à jour | 2026-11-10 |
+| Version du document | 3.0 (salle vivante, XR dans la boucle, CI) |
+| Dernière mise à jour | 2026-12-18 |
+| Historique | 2.0 (2026-11-10, jalon W1) → 3.0 : chemins `.js` → `.mjs`, personnages, sons, shaders, IA |
 
-> **Cette version remplace `fichier_attribution.txt`.** La version précédente
-> déclarait l'utilisation de `GLTFLoader`, du clonage d'un personnage assis, de
-> panneaux `CanvasTexture` et d'une détection de tables par nom de mesh : **aucune
-> de ces fonctionnalités n'est présente dans le code livré**. Les déclarations ont
-> été corrigées pour correspondre strictement à l'état du dépôt.
-
----
-
-## 1. Modèles 3D
-
-### 1.1 Restaurant intérieur — `assets/restaurant_in_the_evening.glb`
-
-| Champ | Valeur |
-| --- | --- |
-| Titre | *Restaurant in the evening* |
-| Source | <https://sketchfab.com/3d-models/restaurant-in-the-evening-42b57039275c4da0941a2706f617f95a> |
-| Auteur | **Katydid** — <https://sketchfab.com/Katydid.> |
-| Licence affichée | **Free Standard** (Sketchfab) — conditions : <https://sketchfab.com/licenses> |
-| Mention complémentaire | Modèle marqué **NoAI** par son auteur (interdiction d'usage comme jeu de données d'entraînement) |
-| Poids | 30,13 Mo |
-| Modifications apportées | **Aucune** à ce jour. Le fichier est stocké tel que téléchargé. |
-| Utilisation dans le code | **Non chargé** par l'application au jalon W1. Intégration prévue au jalon W4 (`docs/PLANNING.md`). |
-
-### 1.2 Homme assis — `assets/a_man_sitting.glb`
-
-| Champ | Valeur |
-| --- | --- |
-| Titre | *A man sitting* |
-| Source | <https://sketchfab.com/3d-models/a-man-sitting-41b3107ced274de8a1c523d75272535e> |
-| Auteur | Profil Sketchfab <https://sketchfab.com/1056878> (nom d'affichage non exposé sur la page) |
-| Licence affichée | **CC Attribution (CC BY)** — l'attribution est obligatoire, y compris en cas de modification |
-| Poids | 1,96 Mo |
-| Modifications apportées | **Aucune** à ce jour. |
-| Utilisation dans le code | **Non chargé** par l'application au jalon W1. Intégration prévue au jalon W4. |
-
-> ⚠️ **Action obligatoire avant le jalon W4** : la licence *Free Standard* doit être
-> relue sur <https://sketchfab.com/licenses> pour confirmer les droits de
-> redistribution du fichier dans un dépôt public. Si la redistribution n'est pas
-> autorisée, le modèle devra être retiré du dépôt et chargé à l'exécution depuis
-> une source autorisée. Dette tracée : **DT-08**.
-
-### 1.3 Ressources générées par le code (aucune licence tierce)
-
-| Ressource | Origine | Licence |
-| --- | --- | --- |
-| Sol, murs, plafond, tapis, tableaux, lampes | Code original (`src/world/environment.js`) | MIT (ce dépôt) |
-| Tables, chaises | Code original (`src/world/furniture.js`) | MIT (ce dépôt) |
-| Marqueurs d'état colorés | Code original (`src/world/furniture.js`, cylindre émissif) | MIT (ce dépôt) |
-| Rayon de visée, modèles de manettes | Three.js (`XRControllerModelFactory`) | MIT (Three.js) |
+> **Règle de tenue.** Ce document est mis à jour **dans le même commit** que toute ressource ou tout
+> extrait qu'il décrit. Chaque ligne a été vérifiée contre le code au moment de la mise à jour
+> (`grep` des imports, des chargements de fichiers et des URL).
 
 ---
 
-## 2. Bibliothèques tierces
+## 1. Ce que l'application charge réellement
 
-Toutes les versions sont épinglées dans l'import map de `index.html`. Aucune
-utilisation de `latest`.
+**Aucun modèle 3D, aucune texture image, aucun fichier audio externe.** Tout ce qui est visible et
+audible est généré par le code de ce dépôt :
 
-| Bibliothèque | Version | Rôle effectif dans le code | Fichier |
+| Ressource | Origine | Fichiers | Licence |
 | --- | --- | --- | --- |
-| **three** | r187 (`0.187.0`) | Scène, matériaux, éclairage, raycasting, boucle XR | tous les modules |
-| `three/addons/webxr/VRButton.js` | r187 | Bouton VR et encapsulation de `requestSession('immersive-vr')` | `src/xr/controllers.js` |
-| `three/addons/webxr/ARButton.js` | r187 | Bouton AR et encapsulation de `requestSession('immersive-ar')` avec `local-floor` | `src/xr/controllers.js` |
-| `three/addons/webxr/XRControllerModelFactory.js` | r187 | Modèles 3D officiels des manettes | `src/xr/controllers.js` |
+| Salle El Nacional (nef, voûtes, colonnes, mosaïques, bars, façade, jardin) | Code original | `src/world/*.mjs` | MIT (ce dépôt) |
+| Textures (mosaïque, terrazzo, bois…) | Code original, `CanvasTexture` | `src/world/textures.mjs` | MIT |
+| Tables, chaises, vaisselle, mets | Code original | `src/world/furniture.mjs`, `tableware.mjs` | MIT |
+| **Personnages** : convives, serveurs, barmen, chef, écailler, trancheur, hôtesse, portier, passants | Code original : segments fusionnés, couleurs par sommet, apparence tirée d'une graine | `src/world/people/*.mjs` | MIT |
+| Animations (assis, marche, manger, boire, trinquer, rire, servir…) | Code original : cinématique directe sur 13 articulations | `src/world/people/poses.mjs`, `gestures.mjs` | MIT |
+| Ambiance sonore (brouhaha, tintements) | Synthèse WebAudio originale (bruit filtré, enveloppes) | `src/audio/ambience.mjs` | MIT |
+| Shaders WGSL (bruit, flamme, vapeur) | Code original | `src/render/wgsl-library.mjs` | MIT |
+| Particules de vapeur et de poussière | Code original (compute TSL) | `src/render/particles.mjs`, `effects.mjs` | MIT |
+| Ardoise « Ce soir » | Code original (canvas + couche XR) | `src/xr/menu-layer.mjs` | MIT |
+| Carte des 18 plats | Rédaction de l'équipe, inspirée de la cuisine catalane | `docs/MENU.md`, `src/ui/menu-list.mjs` | MIT |
 
-`GLTFLoader` n'est pas utilisé à ce jour ; son ajout est planifié en W4.
+Le **décor** s'inspire d'un lieu réel, El Nacional (Barcelone). La reconstitution repose sur des
+sources publiques (dossier de presse, articles), listées dans [`docs/WORLD.md`](docs/WORLD.md). Aucune
+photo, aucun plan et aucun logo n'est reproduit : seules les proportions et les matériaux sont
+réinterprétés en géométrie procédurale.
 
----
+## 2. Modèles présents dans le dépôt mais NON utilisés
 
-## 3. Extraits de code adaptés
+Ces fichiers ont été ajoutés au jalon W1. **Aucun module ne les charge** (`grep -rn "\.glb" src` ne
+renvoie rien), et les personnages procéduraux les ont remplacés.
+
+| Fichier | Source | Auteur | Licence affichée | Statut |
+| --- | --- | --- | --- | --- |
+| `assets/restaurant_in_the_evening.glb` | <https://sketchfab.com/3d-models/restaurant-in-the-evening-42b57039275c4da0941a2706f617f95a> | Katydid | Free Standard (Sketchfab), marqué *NoAI* | non chargé — retrait proposé (DT-08) |
+| `assets/a_man_sitting.glb` | <https://sketchfab.com/3d-models/a-man-sitting-41b3107ced274de8a1c523d75272535e> | profil Sketchfab 1056878 | CC BY | non chargé — retrait proposé (DT-08) |
+
+Le droit de redistribuer le premier modèle dans un dépôt public n'est pas établi. Comme ni l'un ni
+l'autre n'est utilisé, l'équipe propose de les retirer du dépôt ; la décision lui revient.
+
+## 3. Bibliothèques tierces
+
+Les versions sont épinglées dans l'import map de `index.html` et dans `package-lock.json`.
+
+| Bibliothèque | Version | Rôle | Fichiers |
+| --- | --- | --- | --- |
+| **three** (`three.webgpu.js`, `three.tsl.js`) | 0.187.0 | rendu WebGPU, TSL, `wgslFn`, compute, gestionnaire XR, couches | tous les modules de rendu |
+| `three/addons/webxr/VRButton.js` | 0.187.0 | entrée en session `immersive-vr` | `src/xr/controllers.mjs` |
+| `three/addons/webxr/ARButton.js` | 0.187.0 | entrée en session `immersive-ar` | `src/xr/ar.mjs` |
+| `three/addons/webxr/XRControllerModelFactory.js` | 0.187.0 | modèles officiels des manettes (profils WebXR Input chargés depuis le CDN) | `src/xr/controllers.mjs` |
+| `three/addons/webxr/XRHandModelFactory.js` | 0.187.0 | maillage des mains suivies | `src/xr/controllers.mjs` |
+| `three/addons/controls/OrbitControls.js` | 0.187.0 | mode « Orbite » | `src/interaction/controls.mjs` |
+| `three/addons/utils/BufferGeometryUtils.js` | 0.187.0 | fusion des segments d'un personnage | `src/world/people/body-parts.mjs` |
+| `@supabase/supabase-js` (esm.sh) | 2.x | authentification, base, temps réel ; import dynamique | `src/core/supabase-client.mjs` |
+| Outils de développement : ESLint 9, Prettier 3, Playwright 1.66, `globals` | voir `package.json` | qualité et tests, jamais servis au navigateur | — |
+
+## 4. Extraits et techniques adaptés
 
 | Élément | Source | Adaptation |
 | --- | --- | --- |
-| `src/interaction/selection.js` — raycasting depuis la manette | Exemple officiel Three.js `webxr_xr_select` (<https://threejs.org/examples/#webxr_xr_select>), dépôt `mrdoob/three.js` | Extraction de la rotation du contrôleur (`Matrix4.extractRotation`), intersection restreinte au groupe des tables, remontée de hiérarchie jusqu'à `userData.isTable`, puis logique métier de réservation |
-| `index.html` — import map ES Modules | Documentation Three.js, section installation (<https://threejs.org/manual/#installation>) | Réduite aux seuls modules réellement importés, version fixée |
+| Sélection par rayon de manette | exemple Three.js `webxr_xr_select` | remplacé par un test analytique rayon / sphère englobante (`src/xr/table-ray.mjs`) |
+| Hachage `hash without sine` | technique publique de David Hoskins (Shadertoy, licence MIT) | réécrit en WGSL (`rxrHash13`) |
+| Bruit de valeur à interpolation quintique | technique classique (Perlin, 2002) | implémentation WGSL originale |
+| Filtre passe-bande biquadratique | *Audio EQ Cookbook* (R. Bristow-Johnson) | coefficients recalculés en JavaScript pour la synthèse hors-ligne |
+| Générateur `mulberry32` | domaine public | `src/world/people/rng.mjs` |
+| A* avec tas binaire, lissage par ligne de vue | algorithmes classiques | implémentation originale (`nav-grid.mjs`) |
+| Couche de composition `createQuadLayer` | API Three.js r187 (exemple `webxr_vr_layers`) | contenu, placement et rafraîchissement originaux |
 
-Aucun autre extrait tiers n'est présent dans le code livré.
+## 5. Déclaration d'usage des assistants IA
 
----
+L'usage d'assistants est déclaré ci-dessous. Chaque séance est consignée **mot pour mot** dans
+[`docs/prompts/`](docs/prompts/), conformément à [`CONTRIBUTING.md`](CONTRIBUTING.md) §8.
 
-## 4. Déclaration d'usage des assistants IA
+| Période | Outil / modèle | Périmètre | Vérification par l'équipe | Journal |
+| --- | --- | --- | --- | --- |
+| W1 (nov. 2026) | assistant de code (non consigné à l'époque) | squelette de scène, raycasting, documentation | recette manuelle, `npm run verify` | — |
+| 12 → 17/11/2026 | OpenCode, `deepseek-v4.1-flash` | salle, préférences, marche, WebGPU, PWA, AR | `check:layout`, assertions, en-têtes | [2026-11-12-to-17.md](docs/prompts/2026-11-12-to-17.md) |
+| 18/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | sécurité (secret retiré, serveur durci, XSS), couche réseau, salle vivante (personnages, A*, son), WGSL et compute, XR dans la boucle (haptique, téléportation, body-tracking, couches, ancres, plans, profondeur, lumière), PWA générée, 49 tests unitaires + 10 e2e, CI, documentation | `npm run verify`, `npm run test:e2e`, captures de l'application réelle relues image par image | [2026-12-18-w4-w6-salle-vivante-xr-ci.md](docs/prompts/2026-12-18-w4-w6-salle-vivante-xr-ci.md) |
 
-Conformément à la politique d'évaluation SUP'COM, l'usage d'outils d'assistance est
-déclaré ci-dessous. Ces outils ont servi à la rédaction initiale et au débogage ;
-chaque bloc a été relu, exécuté et validé par l'équipe.
+**Limite déclarée.** Les fonctionnalités XR ont été vérifiées avec des objets WebXR simulés et dans
+Chrome. Elles **n'ont pas encore été validées sur casque ni sur téléphone AR** à la date de ce
+document. La recette matérielle est décrite dans [`docs/technical_specs.md`](docs/technical_specs.md)
+§10.
 
-| Périmètre | Usage | Vérification effectuée |
-| --- | --- | --- |
-| Structure initiale de la scène (Scène, caméra, renderer, éclairage) | Génération d'un squelette compatible WebXR | `renderer.xr.enabled = true` positionné avant tout appel à `getController()` ; contrôle visuel de l'éclairage dans l'émulateur puis sur casque |
-| Sélection par raycasting | Exemple de raycast depuis un contrôleur | Contrôle de `extractRotation(controller.matrixWorld)` sur la documentation Three.js ; journalisation temporaire des intersections pour valider la remontée de hiérarchie |
-| Documentation (`docs/`, README) | Structuration et relecture | Chaque affirmation a été confrontée au code ; les fonctionnalités absentes ont été retirées du README et du présent document |
-| Modularisation et outillage (W1) | Refactorisation assistée, configuration ESLint/Prettier | `npm run verify` exécuté, recette manuelle de `technical_specs.md` §10 rejouée, comparaison du comportement avant/après |
-
-> **Journal des prompts** : à partir du jalon W4, chaque prompt utilisé est consigné
-> dans `docs/prompts/AAAA-MM-JJ-<jalon>.md`, conformément à la règle §8 de
-> [`CONTRIBUTING.md`](CONTRIBUTING.md). Ce journal est la pièce justificative de la
-> présente déclaration.
-
----
-
-## 5. Déclaration sur l'honneur
+## 6. Déclaration sur l'honneur
 
 Nous, soussignés Slim Selmi, Hazem Bellili et Wassim Hajji, déclarons que :
 
-- Le code du répertoire `src/` a été exécuté et validé par nos soins dans Chrome
-  (avec *Immersive Web Emulator*) et sur navigateur Meta Quest lorsque le matériel
-  était disponible.
-- **Le code livré au jalon W1 ne charge aucun modèle 3D externe** : la scène est
-  entièrement construite par code. Les fichiers `assets/*.glb` sont présents dans le
-  dépôt mais ne sont pas encore utilisés.
-- Chaque ressource externe effectivement utilisée est citée ci-dessus avec sa
-  source, sa version et la nature de l'adaptation.
-- Les licences affichées par Sketchfab pour les deux modèles sont reportées telles
-  quelles, sans interprétation ; leur conformité à un usage en dépôt public reste à
-  confirmer avant le jalon W4.
-- L'usage d'assistants IA est documenté en section 4, et nous assumons la
-  responsabilité technique et académique du rendu.
+- l'application livrée ne charge aucune ressource tierce autre que les bibliothèques de la section 3 ;
+- chaque extrait ou technique d'origine externe est cité en section 4 ;
+- l'usage d'assistants IA est déclaré en section 5 et consigné dans `docs/prompts/` ; nous avons relu,
+  exécuté et testé le code produit, et nous en assumons la responsabilité technique et académique.
 
 **Signatures** : Slim Selmi — Hazem Bellili — Wassim Hajji
 *Fait à Tunis, 2026.*

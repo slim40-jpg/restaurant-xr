@@ -10,7 +10,7 @@ Les critères réellement vérifiés par les navigateurs :
 
 | Critère | Implémentation |
 | --- | --- |
-| Contexte sécurisé | HTTPS ou `localhost` (`python -m http.server 8000`) |
+| Contexte sécurisé | HTTPS ou `localhost` (`npm run dev`) |
 | Manifeste lié au document | `<link rel="manifest" href="./manifest.webmanifest" />` dans `index.html` |
 | Nom | `name` et `short_name` renseignés |
 | Point d'entrée et périmètre | `start_url: "./"` et `scope: "./"` — relatifs, donc valides en sous-chemin |
@@ -28,7 +28,7 @@ Les critères réellement vérifiés par les navigateurs :
 
 ### Desktop — Chrome / Edge
 
-1. Servir l'application en local : `python -m http.server 8000`, puis ouvrir
+1. Servir l’application en local : `npm run dev`, puis ouvrir
    `http://localhost:8000/`.
 2. Attendre le chargement complet (le service worker s'installe après l'événement `load`).
 3. Cliquer sur l'icône d'installation dans la barre d'adresse, ou ouvrir le menu
@@ -73,8 +73,8 @@ Les critères réellement vérifiés par les navigateurs :
   et `display: standalone`.
 - **Application → Service workers** : le worker `sw.js` doit être *activated and is running*,
   avec la case *Update on reload* pour les tests.
-- **Application → Cache Storage** : le cache `restaurant-xr-v1` doit contenir la coque et les
-  modules CDN.
+- **Application → Cache Storage** : le cache `restaurant-xr-<empreinte>` doit contenir une
+  centaine d'entrées : tous les fichiers de `precache-manifest.js` et les modules Three.js du CDN.
 
 ## 5. Ce qui n'est pas garanti
 
@@ -89,16 +89,25 @@ Les critères réellement vérifiés par les navigateurs :
 
 ## 6. Mettre à jour l'application
 
-1. Modifier les fichiers de l'application.
-2. Incrémenter `VERSION` dans `sw.js` (par exemple `restaurant-xr-v2`). C'est ce changement
-   qui déclenche le cycle d'installation du nouveau worker et la purge des anciens caches à
-   l'activation.
-3. Recharger l'application : le nouveau worker s'installe, puis la bannière
-   « Une nouvelle version est disponible — Recharger » apparaît si un contrôleur existait.
-4. Cliquer sur la bannière : la page recharge et sert la nouvelle version.
-5. Vérifier dans **Application → Cache Storage** que seul le cache de la nouvelle `VERSION`
-   subsiste.
+La liste des fichiers pré-cachés n'est **jamais écrite à la main**. L'ancienne liste de `sw.js`
+avait divergé : elle contenait des modules supprimés, et une cinquantaine de nouveaux modules en
+étaient absents.
 
-> Les modules Three.js restent épinglés à `0.187.0` (`THREE_VERSION`). Une montée de version
-> de Three.js exige de mettre à jour l'import map de `index.html`, `THREE_VERSION` dans
-> `sw.js` et, si nécessaire, la liste des modules CDN pré-cachés.
+1. Modifier les fichiers de l'application.
+2. `npm run build:precache` : ce script régénère `precache-manifest.js`, qui contient la liste de
+   `index.html`, `offline.html`, du manifeste, de `src/**/*.mjs`, `styles/` et `icons/`, ainsi
+   qu'une **empreinte SHA-256 du contenu**.
+3. Commiter `precache-manifest.js`. Le nom de cache est `restaurant-xr-<empreinte>`. Comme le
+   worker importe ce fichier par `importScripts`, toute modification déclenche l'installation d'un
+   nouveau worker et la purge des anciens caches à l'activation.
+4. Oublier l'étape 2 est impossible en pratique : `npm run check:precache` (dans `verify` et en CI)
+   échoue si le fichier est périmé.
+5. Au rechargement, la bannière « Une nouvelle version est disponible — Recharger » apparaît si un
+   contrôleur existait déjà (jamais à la première visite).
+
+Ce comportement est vérifié par [`tests/e2e/pwa.spec.mjs`](../tests/e2e/pwa.spec.mjs). Le test
+attend le pré-cache, coupe le réseau, recharge, puis vérifie que la scène démarre.
+
+> Les modules Three.js restent épinglés à `0.187.0` (`THREE_VERSION` dans `sw.js`). Pour monter de
+> version, il faut changer l'import map de `index.html`, `THREE_VERSION`, et la liste des addons
+> CDN de `sw.js` si de nouveaux addons sont importés.

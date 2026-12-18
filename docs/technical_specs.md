@@ -3,9 +3,9 @@
 | Champ | Valeur |
 | --- | --- |
 | Projet | Restaurant XR — plateforme immersive de réservation |
-| Version du document | 0.1.0 |
-| Jalon | W1 — Socle d'ingénierie logicielle |
-| Date | 2026-11-10 |
+| Version du document | 0.9.0 |
+| Jalon | W6 — salle vivante, XR dans la boucle, CI |
+| Date | 2026-12-18 |
 | Équipe | Slim Selmi · Hazem Bellili · Wassim Hajji |
 | Établissement | SUP'COM — Extended Reality (2026–2027) |
 
@@ -78,53 +78,31 @@ Toute demande sortant de ce périmètre est enregistrée dans la section 9 du
 
 ```
 src/
-├── main.js                     # Amorçage : assemble les modules, aucune logique métier
-├── config/
-│   └── constants.js            # Constantes : couleurs, dimensions, statuts, plan des tables
-├── core/
-│   ├── renderer.js             # WebGPURenderer + repli WebGL2 (session XR comprise)
-│   └── scene.js                # Scène, caméra, éclairage
-├── world/
-│   ├── environment.js          # Sol, murs, plafond, tapis, tableaux, lampes
-│   ├── furniture.js            # Fabrique de chaises et de tables (+ marqueur d'état)
-│   └── restaurant.js           # Composition du décor et des 6 tables
-├── xr/
-│   └── controllers.js          # Bouton VR, manette, modèle 3D du grip, rayon de visée
-├── interaction/
-│   ├── selection.js            # Service rayon → état + adaptateur manette
-│   ├── pointer.js              # Adaptateur souris (clic → rayon monde)
-│   └── controls.js             # OrbitControls bornés, coupés pendant une session XR
-└── ui/
-    ├── status-panel.js         # Panneau de statut HTML (desktop)
-    ├── status-panel-3d.js      # Panneau de statut texturé, ancré dans la salle (VR)
-    ├── status-fanout.js        # Diffusion d'un état vers plusieurs panneaux
-    └── backend-badge.js        # Badge WebGPU / WebGL2
+├── main.mjs        amorçage : assemble les modules, aucune logique métier (≤ 200 lignes)
+├── app/            living-restaurant (foule + effets + son + HUD), xr-wiring (toute l'XR)
+├── config/         constantes : statuts, couleurs, zones, libellés
+├── core/           renderer WebGPU, scène et éclairage, enregistrement PWA
+├── world/          salle El Nacional, mobilier, plan des 20 tables, zones praticables
+│   └── people/     personnages procéduraux, poses, gestes, A*, convives, personnel, visiteurs
+├── render/         bibliothèque WGSL, flammes WGSL, particules compute
+├── audio/          brouhaha et tintements synthétisés, sources spatiales
+├── xr/             session VR, manettes et mains, haptique, téléportation, gestes, ardoise-couche
+│   └── ar/         hit-test + ancres, plans détectés, profondeur, estimation de lumière
+├── net/            magasin local / Supabase (même contrat), synchronisation, session
+├── interaction/    sélection, pointeur, marche, orbite, recommandation, surbrillance
+└── ui/             fiche de table, panneaux DOM et 3D, toasts, session, HUD d'ambiance
 ```
 
 ### 4.1 Responsabilités et dépendances
 
-| Module | Responsabilité unique | Dépend de |
-| --- | --- | --- |
-| `config/constants.mjs` | Source de vérité des valeurs numériques et des libellés | — |
-| `core/renderer.mjs` | Créer le renderer WebGPU et garantir le repli WebGL2 | `three/webgpu`, `three/addons` |
-| `core/scene.mjs` | Créer scène + caméra, installer l'éclairage | `three`, `config` |
-| `world/environment.mjs` | Construire le bâti (sol, murs, plafond, décor) | `three`, `config` |
-| `world/furniture.mjs` | Fabriquer une table / une chaise isolée | `three`, `config` |
-| `world/restaurant.mjs` | Composer environnement + mobilier | `environment`, `furniture`, `config` |
-| `xr/controllers.mjs` | Exposer manette, grip et rayon de visée | `three`, `three/addons` |
-| `interaction/selection.mjs` | Transformer un rayon en transition d'état | `three`, `config` |
-| `interaction/pointer.mjs` | Traduire un clic souris en rayon monde | `three` |
-| `interaction/controls.mjs` | Piloter la caméra hors session XR | `three/addons` |
-| `ui/status-panel.mjs` | Afficher l'état dans le DOM | `config` |
-| `ui/status-panel-3d.mjs` | Afficher l'état sur un plan texturé (VR) | `three`, `config` |
-| `ui/status-fanout.mjs` | Diffuser un appel vers plusieurs panneaux | — |
-| `ui/backend-badge.mjs` | Rendre visible le backend actif | `three/webgpu` |
-| `main.mjs` | Câbler le tout, boucle de rendu, redimensionnement | tous |
+Le graphe complet, relevé dans les imports réels, est dans [`ARCHITECTURE.md`](ARCHITECTURE.md) §2.
+En résumé : `world/` ne dépend que de `config/` ; `xr/`, `render/` et `audio/` lisent `world/` ;
+`app/` compose le tout ; personne n'importe `app/` ni `main.mjs`.
 
 ### 4.2 Règles de dépendance
 
 1. **Aucune dépendance circulaire.** Le graphe est un DAG orienté vers `config`.
-2. `world/**` ne connaît ni la XR ni l'interface : il ne produit que des `Object3D`.
+2. `world/**` ne connaît ni la XR, ni le réseau, ni le DOM : il ne produit que des `Object3D` et des données.
 3. `interaction/**` ne crée jamais de géométrie ; il lit et mute l'état d'objets existants.
 4. `ui/**` est le seul module autorisé à écrire du texte applicatif dans le DOM.
 5. `main.mjs` ne contient aucune règle métier (aucun `if` sur un statut de table).
@@ -163,10 +141,13 @@ caractérisée. `interaction/recommend.mjs` note chaque table selon les préfér
 client (zone, nombre de couverts, calme, éloignement des WC) et écarte les tables
 incompatibles ou indisponibles.
 
-### 5.2 Reservation (prévu — jalon W5)
+### 5.2 Réservation (livré)
 
-| Champ | Type | Contrainte |
-| --- | --- | --- |
+Le schéma, l'index unique partiel `one_active_reservation_per_table` et les politiques RLS sont
+décrits dans [`BACKEND.md`](BACKEND.md). Côté client, la base stocke l'entier `4` et le plan
+l'identifiant `T04` : la conversion est faite uniquement dans `net/table-ids.mjs`.
+
+--- | --- | --- |
 | `id` | `uuid` | Clé primaire |
 | `table_id` | `string` | Référence une table du plan (`T01`…`T06`) |
 | `label` | `string` | Nom ou identifiant du client (démo) |
@@ -214,36 +195,43 @@ Règles :
 
 ## 7. APIs navigateur sollicitées
 
-| API | Rôle | Module | Preuve |
-| --- | --- | --- | --- |
-| **WebXR Device API** | Ouverture de sessions `immersive-vr` et `immersive-ar`, poses tête/manettes | `xr/controllers.mjs` | `renderer.xr.enabled = true`, `VRButton.createButton`, `ARButton.createButton` |
-| **WebXR local-floor** | Ancrage de la scène à la hauteur du sol réel en AR et VR | `xr/controllers.mjs` | `ARButton.createButton(..., { requiredFeatures: ['local-floor'] })` |
-| **WebGPU** | Rendu GPU principal (three r187) | `core/renderer.mjs` | `new THREE.WebGPURenderer()` — `renderer.backend.isWebGPUBackend` |
-| **WebGL 2.0** | Rendu GPU de repli, **y compris pendant une session XR** | `core/renderer.mjs` | `new THREE.WebGPURenderer({ forceWebGL: true })` via `setupWebGLXRFallback` |
-| **WebXR Input Sources** | Manettes, `handedness`, `gamepad`, `gripSpace` | `xr/controllers.mjs` | `renderer.xr.getController(0)`, `getControllerGrip(0)` |
-| **Gamepad API** | Axes joystick et gâchette (locomotion W4) | `xr/controllers.mjs` (à venir : `xr/locomotion.js`) | `session.inputSources[i].gamepad` |
-| **`XRSession.requestAnimationFrame`** | Boucle synchronisée au casque | `main.mjs` | `renderer.setAnimationLoop(...)` |
-| **Pointer Events** | Sélection à la souris, distinction clic / glisser d'orbite | `interaction/pointer.mjs` | `pointerdown` / `pointerup` + `getBoundingClientRect()` |
-| **DOM API** | Panneau de statut, boutons VR/AR, badge de backend | `ui/status-panel.mjs`, `ui/backend-badge.mjs`, `xr/controllers.mjs` | `document.getElementById('status')` |
-| **Canvas 2D + `CanvasTexture`** | Panneau de statut lisible **dans le casque** | `ui/status-panel-3d.mjs` | `new THREE.CanvasTexture(canvas)` |
-| **Raycaster (three.js)** | Intersection rayon ↔ tables | `interaction/selection.mjs` | `raycaster.intersectObjects(tablesGroup.children, true)` |
+Légende : ✓ = utilisé à chaque image dans la boucle de rendu ; ◐ = demandé, sans traitement propre.
 
-> `GLTFLoader` et `Fetch` ne sont **pas** utilisés par la version actuelle du code :
-> l'intégration des modèles `.glb` du dossier `assets/` est planifiée en W4 et ne
-> doit pas être documentée comme existante.
+| API / fonctionnalité | Rôle | Module | Preuve dans le code | |
+| --- | --- | --- | --- | --- |
+| **WebGPU** | Rendu principal, WGSL, compute | `core/renderer.mjs`, `render/*` | `WebGPURenderer`, `backend.isWebGPUBackend`, `wgslFn`, `renderer.compute()` | ✓ |
+| WebXR `immersive-vr` | Session VR | `xr/controllers.mjs` | `VRButton.createButton(renderer, VR_SESSION_INIT)` | ✓ |
+| WebXR Input / Gamepad | Rayons, gâchette, poignée | `xr/vr-input.mjs` | `selectstart`, `squeezestart/end`, `userData.inputSource` | ✓ |
+| Gamepad **haptique** | Retour au survol, au succès, à l'erreur et à la téléportation | `xr/haptics.mjs` | `gamepad.hapticActuators[0].pulse()` | ✓ |
+| `XRRigidTransform` | Téléportation | `xr/vr-input.mjs` | `getOffsetReferenceSpace(new XRRigidTransform(...))` | ✓ |
+| `hand-tracking` | Rayon de main, pincement | `xr/vr-input.mjs`, `xr/controllers.mjs` | `hand.joints.wrist`, `pinchend` | ✓ |
+| `body-tracking` | Signe de la main | `xr/body-gestures.mjs` | `frame.body.get('left-hand-wrist')` → `frame.getPose(jointSpace)` | ✓ |
+| `layers` | Ardoise composée par le casque | `xr/menu-layer.mjs` | `renderer.xr.createQuadLayer`, `renderer.xr.renderLayers()` | ✓ |
+| `secondary-views` | Vues d'observateur | `xr/session-config.mjs` | demandé ; rendu par la boucle de vues de Three.js | ◐ |
+| `local-floor`, `bounded-floor` | Hauteur du sol réel | `xr/session-config.mjs` | `optionalFeatures` | ◐ |
+| WebXR `immersive-ar` + `hit-test` | Réticule, pose | `xr/ar/placement.mjs` | `requestHitTestSource`, `getHitTestResults` | ✓ |
+| `anchors` | Maquette suivie | `xr/ar/placement.mjs` | `hit.createAnchor()`, `frame.trackedAnchors`, `anchorSpace` | ✓ |
+| `plane-detection` | Surfaces détectées | `xr/ar/planes.mjs` | `frame.detectedPlanes`, `plane.polygon`, `lastChangedTime` | ✓ |
+| `depth-sensing` (CPU) | Distance, échelle | `xr/ar/depth.mjs` | `frame.getDepthInformation(view).getDepthInMeters(0.5, 0.5)` | ✓ |
+| `light-estimation` | Éclairage réel | `xr/ar/light-estimation.mjs` | `session.requestLightProbe()`, `frame.getLightEstimate()` | ✓ |
+| `dom-overlay` | Interface 2D en AR | `xr/ar.mjs` | `domOverlay: { root: document.body }`, `beforexrselect` | ✓ |
+| **Web Audio** | Son spatial synthétisé | `audio/ambience.mjs` | `PositionalAudio` (HRTF), `AudioBuffer` généré | ✓ |
+| Service Worker + Cache Storage | Hors-ligne | `sw.js`, `precache-manifest.js` | `importScripts`, `caches.open(VERSION)` | — |
+| `BroadcastChannel` + `localStorage` | Mode invité multi-onglets | `net/local-store.mjs` | `new BroadcastChannel('restaurant-xr:reservations')` | — |
+| Supabase (REST + Realtime) | Persistance, temps réel | `net/supabase-store.mjs` | `.from('reservations')`, `postgres_changes` | — |
+| Pointer Events | Sélection à la souris | `interaction/pointer.mjs` | `pointerdown` / `pointerup` | — |
 
 ---
 
 ## 8. Contraintes d'exécution
 
-1. **Contexte sécurisé obligatoire** : `localhost` ou HTTPS. Un serveur statique
-   est requis (`python -m http.server 8000`) — `file://` casse l'import map.
-2. **Modules ES uniquement** : Three.js ≥ r161 ne fournit plus de build UMD.
-   La version est épinglée dans l'import map de `index.html` (r160 au jalon W1).
-3. **Test sans casque** : extension Chrome *Immersive Web Emulator*. Le
-   comportement manette y est simulé souris + clavier, ce qui ne valide **pas**
-   l'ergonomie réelle.
-4. **Test casque** : PC et casque sur le même réseau, serveur en `--bind 0.0.0.0`.
+1. **Contexte sécurisé obligatoire** : `localhost` ou HTTPS. On utilise `npm run dev` (`server.mjs` :
+   bons types MIME, CSP, liste noire), jamais `file://`.
+2. **WebGPU obligatoire** : sans adaptateur, l'application affiche un écran d'explication
+   (`ui/webgpu-gate.mjs`) au lieu d'une page blanche.
+3. **Test sans casque** : extension Chrome *Immersive Web Emulator*. Elle ne valide **pas**
+   l'ergonomie réelle, ni les capteurs AR (plans, profondeur, lumière).
+4. **Test sur casque / téléphone** : servir en HTTPS (tunnel ou certificat local), sur le même réseau.
 
 ---
 
@@ -275,6 +263,10 @@ Les commentaires expliquent **pourquoi**, jamais la syntaxe évidente.
 | En-têtes | `npm run check:headers` | Oui |
 | ESLint (flat config, ES2022) | `npm run lint` | Oui |
 | Prettier | `npm run format:check` | Oui |
+| Plan de salle | `npm run check:layout` | Oui |
+| Pré-cache PWA à jour | `npm run check:precache` | Oui |
+| Tests unitaires | `npm run test:unit` | Oui |
+| Tests de bout en bout | `npm run test:e2e` | Oui (CI) |
 | Vérification globale | `npm run verify` | Oui avant merge |
 
 ### 9.4 Git
@@ -289,55 +281,66 @@ Les commentaires expliquent **pourquoi**, jamais la syntaxe évidente.
 
 ## 10. Procédure de vérification
 
+### 10.1 Automatique (exécutée par la CI à chaque push)
+
 ```bash
-npm install          # outils de développement uniquement
-npm run verify       # en-têtes + ESLint + Prettier
-python -m http.server 8000
-# http://localhost:8000 → bouton "Enter VR" visible
+npm ci
+npm run verify      # en-têtes, plan de salle, pré-cache, ESLint, Prettier, 49 tests unitaires
+npm run test:e2e    # 10 parcours Playwright dans un vrai navigateur
 ```
 
-Critères de recette manuelle :
+| Suite | Fichier | Couvre |
+| --- | --- | --- |
+| Réseau | `tests/unit/net.test.mjs` | ids, agrégation, doublon refusé, synchronisation entre onglets |
+| Salle vivante | `tests/unit/people.test.mjs` | A*, 20 tables servies, marche, simulation de la foule, réponse au signe |
+| XR | `tests/unit/xr.test.mjs` | rayons, téléportation, haptique, sessions, gestes, ancre, plans, profondeur, ardoise |
+| Sécurité | `tests/unit/server-security.test.mjs` | traversée, fichiers secrets, en-têtes, XSS, pré-cache |
+| Audio / WGSL | `tests/unit/audio-render.test.mjs` | signal borné, dépendances WGSL |
+| Bout en bout | `tests/e2e/*.spec.mjs` | démarrage sans erreur, réservation, persistance, multi-onglets, hors-ligne, en-têtes |
 
-1. La scène s'affiche, les 6 tables et leurs marqueurs colorés sont visibles.
-2. Le rayon cyan suit la manette.
-3. Viser une table disponible puis presser la gâchette → statut `reserved`,
-   marqueur jaune, message « → Réservée ! ».
-4. Viser le vide → « Aucune table visée ».
-5. Redimensionner la fenêtre → pas de déformation.
+### 10.2 Recette matérielle (manuelle, avant la soutenance)
 
-### 10.1 Test fonctionnel exécutable
+**VR — Meta Quest 3, Quest Browser** (`https://<hôte>/?demo`) :
 
-`tests/smoke.html` vérifie automatiquement, dans un vrai navigateur, la
-construction du décor, l'état initial des six tables et l'intégralité de la
-logique de sélection (raycasting, transition `available → reserved`, recoloration
-du marqueur, contenu et couleur du panneau, message hors cible).
+1. Entrer en VR : on apparaît sur la terrasse, face à la porte et au portier.
+2. Viser une table : le rayon devient ambre, la manette vibre légèrement, le panneau 3D l'annonce.
+3. Gâchette sur une table libre : double vibration, la table passe en réservée, le chevalet apparaît,
+   l'ardoise se met à jour.
+4. Gâchette sur une table occupée : triple vibration courte, rien ne change.
+5. Poignée maintenue : rayon et anneau verts au sol ; relâcher = téléportation. On ne peut pas se
+   téléporter dans une table ni dans un mur.
+6. Poser les manettes : les mains apparaissent ; pincer sur une table libre la réserve.
+7. Lever la main au-dessus de la tête et l'agiter près de l'entrée : le portier salue en retour.
+8. L'ardoise reste nette en la lisant de près (couche de composition).
 
-```
-http://localhost:8000/tests/smoke.html
-```
+**AR — Android, Chrome, ARCore** :
 
-La page affiche une ligne `PASS`/`FAIL` par assertion et un décompte final.
-Aucune dépendance supplémentaire n'est requise : le test consomme les modules
-`src/**` par l'import map, exactement comme l'application.
+1. Entrer en AR : les surfaces détectées se colorent ; l'aide indique la distance mesurée.
+2. Toucher : la maquette se pose sur la table réelle ; marcher autour, elle ne glisse pas (ancre).
+3. L'éclairage de la maquette suit la pièce (allumer/éteindre une lampe).
+4. Toucher une table de la maquette : la fiche s'ouvre (DOM overlay) et l'on peut réserver.
+5. « Reposer la maquette » : la pose recommence.
 
-> Ce test valide la **logique** ; il ne remplace pas la recette visuelle en casque.
-
+Résultats à consigner dans [`DEMO_LOG.md`](DEMO_LOG.md) avec la date et l'appareil.
 
 ---
 
 ## 11. Limites connues et dette technique
 
-| ID | Limite | Impact | Jalon cible |
+| ID | Limite | Impact | État |
 | --- | --- | --- | --- |
-| DT-01 | ~~Three.js r160, aucun rendu WebGPU~~ **Résolu** : r187 + `WebGPURenderer` + repli WebGL2 | — | ✅ W2 |
-| DT-02 | Aucun manifeste ni service worker | Application non installable / non hors-ligne | W3 |
-| DT-03 | ~~Panneau de statut en DOM, invisible en session immersive~~ **Résolu** : panneau 3D texturé (`ui/status-panel-3d.mjs`) diffusé avec le panneau DOM | — | ✅ W2 |
-| DT-04 | Téléportation absente : la caméra est fixe en VR | Confort et exploration limités | W4 |
-| DT-05 | ~~`id` de table dérivé des coordonnées~~ **Résolu** : identifiants stables `T01`…`T16` dans `world/layout.mjs` | — | ✅ W3 |
-| DT-06 | État des tables purement local (aucune persistance) | Deux utilisateurs ne partagent pas le même état | W5 |
-| DT-07 | `assets/restaurant_in_the_evening.glb` (30,1 Mo) versionné sans Git LFS | Dépôt lourd, clones lents | W1 (`.gitattributes`) puis W4 |
-| DT-08 | Licence des modèles Sketchfab non confirmée dans `ATTRIBUTION.md` | Risque juridique / remark de soutenance | Manuel — avant W2 |
-| DT-09 | Aucun test automatisé | Pas de filet de sécurité avant le backend | W4 |
+| DT-01 | ~~Three.js r160, aucun rendu WebGPU~~ | — | ✅ r187, WGSL, compute |
+| DT-02 | ~~Aucun manifeste ni service worker~~ | — | ✅ pré-cache généré, hors-ligne testé |
+| DT-03 | ~~Panneau de statut invisible en VR~~ | — | ✅ panneau 3D + ardoise en couche |
+| DT-04 | ~~Téléportation absente~~ | — | ✅ poignée + rayon, destination validée |
+| DT-05 | ~~`id` de table dérivé des coordonnées~~ | — | ✅ `T01`…`T20` |
+| DT-06 | ~~État purement local~~ | — | ✅ Supabase + magasin local au même contrat |
+| DT-07 | `.glb` de 30 Mo versionné | dépôt lourd | ⬜ retrait proposé (non utilisé) |
+| DT-08 | Licence Sketchfab non confirmée | risque juridique | ⬜ sans objet si DT-07 est retiré |
+| DT-09 | ~~Aucun test automatisé~~ | — | ✅ 49 unitaires + 10 e2e + CI |
+| DT-10 | Recette XR sur matériel non faite | comportement casque non prouvé | ⬜ §10.2 avant le gel |
+| DT-11 | Pas de snap turn ni de fondu à la téléportation | confort VR | ⬜ PLANNING §7 |
+| DT-12 | `secret.txt` présent dans l'historique Git | fuite d'un mot de passe | ⬜ changer le secret ; réécrire l'historique sur décision d'équipe |
 
 ---
 
@@ -346,3 +349,4 @@ Aucune dépendance supplémentaire n'est requise : le test consomme les modules
 | Version | Date | Changement |
 | --- | --- | --- |
 | 0.1.0 | 2026-11-10 | Création : extraction de la documentation technique du README, modularisation du code (W1) |
+| 0.9.0 | 2026-12-18 | APIs XR utilisées dans la boucle, procédure automatique (CI) et recette matérielle, dette mise à jour |

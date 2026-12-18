@@ -1,0 +1,209 @@
+# Restaurant XR — El Nacional
+
+**Une soirée dans un restaurant barcelonais, dans le navigateur. On entre par la rue et le portier nous salue.
+L'hôtesse nous accueille. Les serveurs passent avec leurs plateaux, les convives mangent, trinquent et rient,
+la vapeur monte des assiettes. On choisit sa table et on la réserve : à l'écran, en réalité virtuelle, ou
+en maquette posée sur sa propre table en réalité augmentée.**
+
+![La salle en service, rendue en WebGPU](docs/img/app-tablee.png)
+
+Projet académique — **Extended Reality (XR)** · SUP'COM · 2026–2027
+Encadrant : **Dr. Mohamed-Bécha Kaâniche**
+Équipe : **Slim Selmi** (3D / WebXR) · **Hazem Bellili** (assets / UI / PWA) · **Wassim Hajji** (réservation / tests)
+
+[![CI](https://github.com/slim40-jpg/restaurant-xr/actions/workflows/ci.yml/badge.svg)](https://github.com/slim40-jpg/restaurant-xr/actions/workflows/ci.yml)
+[![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
+[![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
+[![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
+[![Tests](https://img.shields.io/badge/tests-49%20unitaires%20%C2%B7%2010%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
+---
+
+## Démarrer en une minute
+
+```bash
+git clone https://github.com/slim40-jpg/restaurant-xr.git
+cd restaurant-xr
+npm ci
+npm run dev            # http://localhost:8000/?demo
+```
+
+- **`?demo`** : mode invité. Les réservations sont gardées dans le navigateur et synchronisées entre
+  les onglets. Aucun compte ni réseau n'est nécessaire.
+- Sans `?demo`, l'application propose la connexion Supabase (voir [docs/BACKEND.md](docs/BACKEND.md)).
+- Navigateur requis : **Chrome / Edge récent avec WebGPU** (vérifier `chrome://gpu`). Pour la VR : Meta Quest Browser. Pour l'AR :
+  Chrome Android avec ARCore. Pour tester l'XR sur PC : extension *Immersive Web Emulator*.
+
+| Contrôle              | Écran                                                         | VR (manettes / mains)                                  | AR (téléphone)                            |
+| --------------------- | ------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Se déplacer           | `Marcher` : `ZQSD`/`WASD` + souris · `Orbite` : glisser       | poignée maintenue → rayon et anneau verts → relâcher = téléportation | —                                         |
+| Viser une table       | survol / clic                                                 | rayon : la table s'annonce, vibration légère           | toucher la table sur la maquette          |
+| Réserver              | fiche de table → « Réserver cette table »                     | gâchette ou pincement pouce-index sur une table libre  | fiche de table (DOM overlay)              |
+| Saluer                | —                                                             | lever la main et l'agiter : le portier répond          | —                                         |
+| Poser la maquette     | —                                                             | —                                                      | viser une surface, toucher ; « Reposer »  |
+
+Détail des commandes : [docs/CONTROLS.md](docs/CONTROLS.md).
+
+---
+
+## Une salle vivante
+
+|                                                    |                                                           |
+| -------------------------------------------------- | --------------------------------------------------------- |
+| ![Le portier à l'entrée](docs/img/app-accueil.png) | ![L'ardoise de l'accueil](docs/img/app-ardoise.png)        |
+| Le portier se tourne vers vous et vous salue.      | L'ardoise « Ce soir » est une **couche WebXR**, mise à jour à chaque réservation. |
+| ![Le bar et la cuisine](docs/img/app-bar.png)      | ![La salle](docs/img/app-salle.png)                        |
+| Barmen, chef au passe, serveurs en circulation.    | 41 convives, 11 membres du personnel, des passants dans la rue. |
+
+- **Les tables occupées sont vraiment occupées.** Chaque table « occupée » reçoit une tablée assise,
+  avec ses assiettes et ses verres. Les convives mangent, boivent, parlent, rient et trinquent.
+  Une table « réservée » porte un chevalet *RESERVADO*. Quand vous réservez une table, elle change
+  sous vos yeux.
+- **Le personnel travaille.**
+  - Quatre serveurs font la navette entre le passe et les tables occupées, plateau en main. Leur
+    chemin est calculé par A* sur une grille de navigation, puis lissé.
+  - Les barmen, le chef, l'écailler et le trancheur de jambon travaillent à leur poste.
+  - L'hôtesse et le portier se tournent vers vous quand vous approchez, et lui répondent quand vous
+    agitez la main en VR.
+- **La rue vit.** Des passants marchent sur le trottoir. Certains entrent, s'accoudent au bar à huîtres
+  puis repartent, et le portier les salue.
+- **Le son est spatialisé.** Chaque tablée a son propre brouhaha, synthétisé (aucun fichier audio). On
+  entend aussi les couverts qui tintent. Les sources sont placées en 3D (HRTF) : en marchant, on
+  passe d'une conversation à l'autre.
+- **Les personnages sont 100 % procéduraux.** Il y a 7 teintes de peau, 6 coiffures, des uniformes par
+  rôle, et 13 articulations animées par personnage. Le hasard a une graine fixe, donc la salle est la
+  même à chaque visite. Aucun modèle externe n'est utilisé.
+
+---
+
+## WebXR dans la boucle de rendu
+
+Le retour de l'enseignant à toutes les équipes : *les layers, les secondary-views et le body-tracking
+ne sont utilisés dans une vraie boucle par personne ; compute, plans, profondeur et accès caméra le
+sont rarement.* Voici ce que fait ce dépôt. ✓ = consommé à chaque image dans la boucle ;
+◐ = demandé, mais pris en charge par Three.js ou sans effet visible propre.
+
+| Fonctionnalité WebXR     | Où                                                                     | Ce qui se passe à chaque image                                                         |     |
+| ------------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --- |
+| `immersive-vr`           | [`xr/controllers.mjs`](src/xr/controllers.mjs)                         | 2 manettes + 2 mains, rayon coloré selon la cible                                      | ✓   |
+| Gamepad / **haptique**   | [`xr/haptics.mjs`](src/xr/haptics.mjs), [`xr/vr-input.mjs`](src/xr/vr-input.mjs) | une impulsion au survol d'une table, des motifs *succès* / *erreur* / *téléportation* | ✓   |
+| **Téléportation**        | [`xr/vr-input.mjs`](src/xr/vr-input.mjs)                               | point d'arrivée validé (praticable, hors obstacle) → `XRRigidTransform` + `getOffsetReferenceSpace` | ✓   |
+| `hand-tracking`          | [`xr/vr-input.mjs`](src/xr/vr-input.mjs)                               | rayon poignet → index, réservation par pincement                                       | ✓   |
+| **`body-tracking`**      | [`xr/body-gestures.mjs`](src/xr/body-gestures.mjs)                     | poignets lus dans `XRFrame.body` (sinon mains, sinon manettes) → détection du signe de la main | ✓   |
+| **`layers`**             | [`xr/menu-layer.mjs`](src/xr/menu-layer.mjs)                           | `createQuadLayer` + `renderLayers()` : l'ardoise est composée par le casque            | ✓   |
+| `secondary-views`        | [`xr/session-config.mjs`](src/xr/session-config.mjs)                   | demandé ; les vues supplémentaires sont rendues par la boucle de vues de Three.js      | ◐   |
+| `immersive-ar` + `hit-test` | [`xr/ar/placement.mjs`](src/xr/ar/placement.mjs)                    | réticule sur la surface visée                                                           | ✓   |
+| **`anchors`**            | [`xr/ar/placement.mjs`](src/xr/ar/placement.mjs)                       | la pose de la maquette est relue depuis l'ancre (`trackedAnchors`) et suit les corrections du suivi | ✓   |
+| **`plane-detection`**    | [`xr/ar/planes.mjs`](src/xr/ar/planes.mjs)                             | polygones des plans détectés, reconstruits quand `lastChangedTime` change              | ✓   |
+| **`depth-sensing`**      | [`xr/ar/depth.mjs`](src/xr/ar/depth.mjs)                               | profondeur CPU au centre de la vue → distance affichée et échelle de la maquette       | ✓   |
+| `light-estimation`       | [`xr/ar/light-estimation.mjs`](src/xr/ar/light-estimation.mjs)         | harmoniques sphériques → `LightProbe`, source principale → lumière directionnelle      | ✓   |
+| `dom-overlay`            | [`xr/ar.mjs`](src/xr/ar.mjs)                                           | fiche de table, toasts et bouton « Reposer » utilisables en AR                         | ✓   |
+| `camera-access`          | —                                                                      | non utilisé (pas de besoin produit)                                                    | —   |
+
+Ces modules sont testés sans casque. Les tests simulent `XRFrame`, `XRHitTestResult`, `XRAnchor` et le
+gamepad, puis vérifient ce que le code en fait image par image ([`tests/unit/xr.test.mjs`](tests/unit/xr.test.mjs)).
+La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
+[docs/technical_specs.md §10](docs/technical_specs.md).
+
+---
+
+## Rendu WebGPU, WGSL et compute
+
+- **`WebGPURenderer`** (Three.js r187). Le backend est vérifié après l'initialisation, et l'application
+  s'arrête proprement si WebGPU est absent. Le badge en bas à droite affiche le backend actif.
+- **WGSL écrit par l'équipe** : [`render/wgsl-library.mjs`](src/render/wgsl-library.mjs) contient un
+  hachage 3D, un bruit de valeur, le vacillement et la couleur des flammes, et la turbulence de la
+  vapeur. Ces fonctions sont branchées dans les graphes TSL via `wgslFn`.
+- **Flammes de bougies** ([`render/flames.mjs`](src/render/flames.mjs)) : le matériau des flammes est
+  remplacé par un shader de flamme WGSL.
+- **Particules en compute shader** ([`render/particles.mjs`](src/render/particles.mjs)) : la vapeur des
+  assiettes et la poussière dans la lumière sont simulées sur GPU. Les buffers de stockage
+  (`instancedArray`) sont mis à jour par `renderer.compute()` à chaque image, et les émetteurs suivent
+  les tables occupées.
+
+---
+
+## Architecture
+
+```
+index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
+             ├─ app/                    living-restaurant (foule + effets + son), xr-wiring (toute l'XR)
+             ├─ core/                   renderer WebGPU, scène, PWA
+             ├─ world/                  salle El Nacional, mobilier, plan des 20 tables, zones praticables
+             │   └─ people/             personnages, poses et gestes, A*, serveurs, convives, visiteurs
+             ├─ render/                 WGSL, flammes, particules compute
+             ├─ audio/                  brouhaha et tintements synthétisés, sources spatiales
+             ├─ xr/                     VR : manettes, mains, haptique, téléportation, gestes, couche
+             │   └─ ar/                 hit-test + ancres, plans, profondeur, lumière
+             ├─ net/                    magasin local (invité) ou Supabase, même contrat ; synchronisation
+             ├─ interaction/            sélection, marche, préférences, recommandation
+             └─ ui/                     fiche de table, panneaux, toasts, session, HUD d'ambiance
+server.mjs   serveur de dev durci (CSP, liste noire, 405, pas de fuite de chemin)
+sw.js        service worker ; precache-manifest.js généré par scripts/build-precache.mjs
+```
+
+Les règles de dépendance et les flux sont décrits dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Chaque fichier de `src/` commence par un bloc `@file @author @date @role` et fait au plus 200 lignes.
+Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en CI.
+
+---
+
+## Tests et intégration continue
+
+```bash
+npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
+npm run test:e2e     # Playwright : 10 parcours dans un vrai navigateur
+npm test             # unitaires + e2e
+```
+
+| Suite                                                         | Ce qu'elle garantit                                                                                              |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [`net`](tests/unit/net.test.mjs)                              | ids `T04` ↔ `4`, agrégation des réservations, refus du doublon, synchronisation entre onglets                    |
+| [`people`](tests/unit/people.test.mjs)                        | hasard reproductible, A* sans traverser d'obstacle, **les 20 tables servies depuis la cuisine**, simulation complète de la foule |
+| [`xr`](tests/unit/xr.test.mjs)                                | rayons, téléportation refusée dans un mur, haptique, descripteurs de session, gestes, ancre suivie, plans, profondeur, ardoise |
+| [`server-security`](tests/unit/server-security.test.mjs)      | traversée de répertoire, fichiers secrets, en-têtes, XSS, pré-cache cohérent                                     |
+| [`audio-render`](tests/unit/audio-render.test.mjs)            | signal borné et reproductible, dépendances des fonctions WGSL                                                    |
+| [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur console, salle vivante, réservation + persistance, deux onglets synchronisés               |
+| [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
+
+La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :
+1. qualité ;
+2. tests unitaires sur Node 22 et 24 ;
+3. Playwright, avec WebGPU par l'adaptateur logiciel SwiftShader.
+
+---
+
+## PWA et sécurité
+
+- **Installable et hors-ligne.** Le manifeste comporte des icônes *maskable*. Le service worker
+  pré-cache les fichiers listés dans `precache-manifest.js`. Cette liste est générée, et son empreinte
+  sert de nom de cache : chaque déploiement publie donc une nouvelle version, et la CI échoue si la
+  liste est périmée. Voir [docs/PWA.md](docs/PWA.md).
+- **Sécurité.**
+  - CSP stricte, en balise `meta` et dans les en-têtes du serveur de développement.
+  - Toute donnée utilisateur est échappée avant d'être insérée en HTML.
+  - Aucun `alert` ni `eval`.
+  - Supabase est chargé à la demande, avec un délai maximal ; le mode invité fonctionne sans réseau.
+  - Aucun secret dans le dépôt, et le `.gitignore` les bloque.
+
+---
+
+## Documentation
+
+| Document                                                     | Contenu                                                    |
+| ------------------------------------------------------------ | ---------------------------------------------------------- |
+| [technical_specs.md](docs/technical_specs.md)                | exigences, modèle de données, APIs, procédure de recette   |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md)                      | couches, dépendances, flux d'exécution                     |
+| [PLANNING.md](docs/PLANNING.md)                              | jalons, état d'avancement, feuille de route multi-utilisateur |
+| [BACKEND.md](docs/BACKEND.md)                                | schéma Supabase, contraintes, politique RLS                 |
+| [AR.md](docs/AR.md) · [PWA.md](docs/PWA.md) · [WORLD.md](docs/WORLD.md) | AR, PWA, reconstitution d'El Nacional             |
+| [ATTRIBUTION.md](ATTRIBUTION.md)                             | origine de chaque ressource, usage déclaré de l'IA         |
+| [docs/prompts/](docs/prompts/)                               | journal des prompts (CONTRIBUTING §8)                      |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                           | branches, commits, Definition of Done                      |
+
+---
+
+Licence [MIT](LICENSE). Le décor s'inspire d'El Nacional (Barcelone), un lieu réel, à des fins
+pédagogiques : les sources sont dans [docs/WORLD.md](docs/WORLD.md). Il n'y a ni logo ni marque
+déposée, et toute la géométrie est générée par le code.

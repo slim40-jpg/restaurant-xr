@@ -78,7 +78,8 @@ lisible dans l'historique Git.
 ## 4. Definition of Done (avant d'ouvrir une PR)
 
 - [ ] Le code s'exécute sans erreur console.
-- [ ] `npm run verify` passe (en-têtes + ESLint + Prettier).
+- [ ] `npm run verify` passe (en-têtes, plan, pré-cache, ESLint, Prettier, tests unitaires) et `npm run test:e2e` aussi.
+- [ ] Si un fichier de `src/`, `styles/` ou `icons/` a changé : `npm run build:precache` et commit de `precache-manifest.js`.
 - [ ] Chaque nouveau fichier `src/**` porte l'en-tête `@file / @author / @date / @role`.
 - [ ] Chaque fonction exportée est documentée en JSDoc (`@param`, `@returns`).
 - [ ] La documentation concernée est mise à jour dans la même PR.
@@ -99,7 +100,8 @@ lisible dans l'historique Git.
 ## Comment vérifier
 ```bash
 npm run verify
-python -m http.server 8000
+npm run test:e2e
+npm run dev   # http://localhost:8000/?demo
 ```
 <résultat observé : sortie de commande, capture, comportement>
 

@@ -2,10 +2,39 @@
 
 | Champ | Valeur |
 | --- | --- |
-| Version | 0.1.0 |
-| Jalon courant | W1 — Socle d'ingénierie logicielle (terminé) |
-| Dernière mise à jour | 2026-11-10 |
+| Version | 0.9.0 |
+| Jalon courant | W6 — gel du code le 2027-01-05 à 12:59, soutenance le 2027-01-06 |
+| Dernière mise à jour | 2026-12-18 |
 | Équipe | Slim Selmi · Hazem Bellili · Wassim Hajji |
+
+---
+
+## 0. État au 18 décembre 2026
+
+| Thème | Prévu | Livré | Écart assumé |
+| --- | --- | --- | --- |
+| **Téléportation** (W4) | arc parabolique au joystick, snap turn, fondu | rayon + anneau vert à la **poignée**, destination validée (zone praticable, hors obstacle, grille A*), `XRRigidTransform` + `getOffsetReferenceSpace`, haptique, départ devant la porte | snap turn et fondu non faits (voir §7) |
+| **Backend multi-utilisateur** (W5–W6) | API Fastify + WebSocket ou Supabase | **Supabase** (RLS, Realtime) + **magasin local** au même contrat (mode invité, synchronisation entre onglets) ; conflit refusé par index unique partiel → message dédié | pas d'API REST maison : choix Supabase acté, voir [BACKEND.md](BACKEND.md) |
+| **CI** (W6) | GitHub Actions | 3 étapes : qualité, tests unitaires sur Node 22 et 24 (49 tests), Playwright (10 parcours) | déploiement continu non branché |
+| **Salle vivante** (hors plan) | — | 41 convives, 11 membres du personnel, passants, accueil qui salue, son spatial | — |
+| **WebXR dans la boucle** | — | haptique, mains, body-tracking, couche `layers`, ancres, plans, profondeur, lumière, DOM overlay | `secondary-views` seulement demandé ; recette sur casque à faire |
+| **WebGPU** | r187 | WGSL de l'équipe (flammes, vapeur), particules en compute | — |
+| **PWA** | manifeste + SW | pré-cache **généré**, démarrage hors-ligne testé en e2e | — |
+
+### Avant le gel du code (2027-01-05 12:59)
+
+1. **Recette matérielle** de la [procédure §10](technical_specs.md) : Quest 3 (VR, mains, couche,
+   téléportation, signe de la main) et téléphone ARCore (pose, ancre, plans, profondeur, lumière).
+   Consigner les résultats dans `DEMO_LOG.md`.
+2. Changer le secret qui figurait dans `secret.txt` : il reste dans l'historique Git.
+3. Appliquer en base l'index `one_active_reservation_per_table` et les politiques RLS de
+   [BACKEND.md](BACKEND.md).
+4. Décider du retrait des deux `.glb` non utilisés (DT-08, [ATTRIBUTION.md](../ATTRIBUTION.md) §2).
+5. Chaque membre pousse **son** périmètre sous sa propre identité Git (risque « un seul compte »).
+6. Tag `v1.0.0` et vidéo de démonstration.
+
+> Les sections 3 à 6 ci-dessous sont le **plan d'origine**, conservé pour la traçabilité. La
+> section 0 fait foi pour l'état réel.
 
 ---
 
@@ -300,18 +329,31 @@ create unique index one_active_reservation_per_table
 | W2 | `feat/three-r187` | ✅ terminé | à ouvrir | badge backend + sélection souris + panneau 3D |
 | W3 | `feat/salle-realiste` | ✅ terminé | — | 24 tables, choix de place |
 | W4 | `feat/lieu-reel` | ✅ terminé | à ouvrir | étage + jardin + marche + menu |
-| W5 | `feat/pwa-teleport` | ⬜ | — | installation, hors-ligne, VR |
-| W6 | `feat/backend-persistence` | ⬜ | — | `409` sur conflit, données persistées |
-| W7 | `feat/realtime-ci` | ⬜ | — | deux clients synchronisés + `v1.0.0` |
+| W5 | `main` | ✅ terminé | — | installation, hors-ligne (e2e), téléportation VR |
+| W6 | `main` | ✅ terminé | — | conflit refusé en base, données persistées, salle vivante |
+| W7 | `main` | 🟡 en cours | — | deux clients synchronisés (e2e) + CI verte ; reste `v1.0.0` et recette casque |
 
 ---
 
 ## 6. Après le cours (backlog)
 
-- Reconnaissance des mains (WebXR Hand Input).
-- Audio spatialisé (`THREE.PositionalAudio`).
-- Avatars des autres clients en session partagée.
+- ~~Reconnaissance des mains (WebXR Hand Input).~~ Livré : pincement, rayon de main, signe de la main.
+- ~~Audio spatialisé (`THREE.PositionalAudio`).~~ Livré : brouhaha par tablée, HRTF.
+- Avatars des autres clients en session partagée (voir §7).
 - Mode administrateur (plan de salle, ouverture/fermeture).
 - Accessibilité : taille de texte, contraste, alternatives au pointage.
 - Optimisation : compression Draco/KTX2, découpage des bundles.
 - Observabilité : suivi d'erreurs et mesures de performance en production.
+
+---
+
+## 7. Feuille de route multi-utilisateur et téléportation (après la soutenance)
+
+| Étape | Contenu | Brique existante |
+| --- | --- | --- |
+| 1. Présence | Supabase Realtime *presence* : position et cap de chaque visiteur, 10 Hz | `net/supabase-store.mjs` (canal temps réel déjà ouvert) |
+| 2. Avatars | Les autres visiteurs sont dessinés avec le générateur de personnages, la graine venant de leur identifiant | `world/people/person.mjs`, `appearance.mjs` |
+| 3. Créneaux | Réservation par créneau horaire : colonne `slot tstzrange` et contrainte d'exclusion `gist` à la place de l'index unique | `docs/BACKEND.md` §3 |
+| 4. Confort VR | Snap turn de 30°, fondu de 120 ms à la téléportation, vignette en mouvement | `xr/vr-input.mjs` (`teleportTo`) |
+| 5. Confirmation | Edge Function : e-mail de confirmation, annulation par lien signé | — |
+
