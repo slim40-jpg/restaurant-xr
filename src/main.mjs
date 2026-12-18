@@ -7,6 +7,7 @@
  */
 
 import { createLivingRestaurant } from './app/living-restaurant.mjs';
+import { createXRWiring } from './app/xr-wiring.mjs';
 import { STATUS_ELEMENT_ID } from './config/constants.mjs';
 import { registerServiceWorker } from './core/pwa.mjs';
 import { createXRRenderer } from './core/renderer.mjs';
@@ -14,7 +15,7 @@ import { addLighting, createScene } from './core/scene.mjs';
 import { createOrbitControls, bindControlsToXR } from './interaction/controls.mjs';
 import { createHighlighter } from './interaction/highlight.mjs';
 import { enablePointerSelection } from './interaction/pointer.mjs';
-import { createSelectionHandler, createSelectionService } from './interaction/selection.mjs';
+import { createSelectionService } from './interaction/selection.mjs';
 import { createWalkMode } from './interaction/walk-mode.mjs';
 import { createReservationSync } from './net/reservation-sync.mjs';
 import { forgetGuest, openReservationSession } from './net/session.mjs';
@@ -30,8 +31,6 @@ import { createViewToggle } from './ui/view-toggle.mjs';
 import { LEVELS } from './world/layout.mjs';
 import { buildRestaurant } from './world/restaurant.mjs';
 import { WALK_COLLIDERS, surfaceHeightAt } from './world/walkable.mjs';
-import { setupAR } from './xr/ar.mjs';
-import { setupControllers } from './xr/controllers.mjs';
 
 const container = document.getElementById('app') ?? document.body;
 const byId = (id) => document.getElementById(id) ?? document.body;
@@ -40,7 +39,7 @@ const byId = (id) => document.getElementById(id) ?? document.body;
 const xrRenderer = createXRRenderer({ container });
 const renderer = xrRenderer.getRenderer();
 const { scene, camera } = createScene();
-const { ambient: ambientLight } = addLighting(scene);
+const lights = addLighting(scene);
 camera.position.set(0, 1.95, 6.2);
 
 // ========== 2. RESTAURANT ET PANNEAUX ==========
@@ -70,23 +69,25 @@ const statusPanel = createStatusFanout([
 /** @type {ReturnType<typeof createReservationSync>|null} */
 let reservations = null;
 
+/** Réservation commune à l'écran, à la VR (gâchette) et à l'AR (fiche en DOM overlay). */
+async function reserveTable(table) {
+  if (!reservations) return false;
+  const result = await reservations.reserve(table);
+  if (result.success) toast(`Table ${table.id} réservée — à tout à l'heure !`, { tone: 'success' });
+  else toast(result.error, { tone: 'error' });
+  preferences.refresh();
+  return result.success;
+}
+
 const tableCard = createTableCard({
   container: byId('table-card'),
   onReserve: async (table) => {
-    if (!reservations) return;
-    const result = await reservations.reserve(table);
-    if (result.success) {
-      tableCard.open(table);
-      toast(`Table ${table.id} réservée — à tout à l'heure !`, { tone: 'success' });
-    } else toast(result.error, { tone: 'error' });
-    preferences.refresh();
+    if (await reserveTable(table)) tableCard.open(table);
   },
   onClose: () => walkMode.resume(),
 });
 
 // ========== 4. ENTRÉES ==========
-const { controller, hands } = setupControllers(renderer, scene);
-
 const selection = createSelectionService({
   tablesGroup,
   statusPanel,
@@ -103,22 +104,19 @@ const preferences = createPreferencesPanel({
   onHighlight: (ids) => highlighter.highlight(ids),
 });
 
-const handleXRSelect = createSelectionHandler({
+// Manettes, mains, téléportation, signe de la main et mode AR : voir app/xr-wiring.mjs.
+const xr = createXRWiring({
+  renderer,
+  scene,
+  camera,
+  restaurant,
   tablesGroup,
+  life,
+  lights,
   statusPanel,
-  onSelect: (table) => tableCard.open(table),
-});
-
-controller.addEventListener('selectstart', (event) => {
-  handleXRSelect(event);
-  preferences.refresh();
-});
-// Pincement pouce-index : la main suivie se comporte comme une manette (même rayon).
-hands.forEach((hand) => {
-  hand.addEventListener('pinchend', () => {
-    handleXRSelect({ target: hand.userData.pointer ?? controller });
-    preferences.refresh();
-  });
+  worldPanel,
+  reserveTable,
+  openTable: (table) => tableCard.open(table),
 });
 
 const controls = createOrbitControls(camera, container);
@@ -149,7 +147,6 @@ const viewToggle = createViewToggle({
 renderer.xr.addEventListener('sessionstart', () => viewToggle.setMode(walkMode.setMode('orbit')));
 
 const badge = createBackendBadge();
-const ar = setupAR({ renderer, scene, restaurant, worldPanel, ambientLight });
 void xrRenderer.init().then((status) => badge.update(renderer, status.reason));
 
 registerServiceWorker();
@@ -184,7 +181,7 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
 
   life.update(delta, time / 1000);
-  ar.update(frame);
+  xr.update(delta, frame);
   highlighter.update(delta);
   badge.update(renderer);
   renderer.render(scene, camera);

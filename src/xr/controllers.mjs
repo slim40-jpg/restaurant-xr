@@ -1,58 +1,66 @@
 /**
  * @file    src/xr/controllers.mjs
- * @brief   Bouton VR, contrôleurs WebXR, modèle de manette, Hand Tracking et rayon de visée.
+ * @brief   Bouton VR, deux manettes (modèles officiels + rayon), deux mains suivies (modèles maillés).
  * @author  Slim Selmi — Développement 3D / WebXR
- * @date    2026-12-09
- * @role    Prépare les entrées WebXR (manettes et mains).
+ * @date    2026-12-18
+ * @role    Prépare les sources d'entrée WebXR ; leur comportement vit dans vr-input.mjs.
+ *          Les mains ne sont modélisées qu'ici (l'ancien HandTrackingFeature les doublait).
  */
 
 import * as THREE from 'three/webgpu';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
-import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js'; // <-- AJOUT
+import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+
+import { VR_SESSION_INIT } from './session-config.mjs';
+
+/** Couleurs du rayon : neutre, survol d'une table, téléportation. */
+export const RAY_COLORS = Object.freeze({ idle: 0x7fd3ff, hover: 0xffc66b, teleport: 0x5ee08a });
 
 /**
- * Fonctionnalités demandées à l'ouverture de session.
- * Ajout de 'hand-tracking' pour satisfaire l'exigence du mentor.
+ * Crée les entrées XR.
+ * @param {THREE.WebGPURenderer} renderer Renderer XR.
+ * @param {THREE.Scene} scene Scène (les entrées vivent dans le repère monde).
+ * @returns {{ controllers: THREE.Group[], hands: THREE.Group[], rays: THREE.Line[], button: HTMLElement }} Entrées.
  */
-const SESSION_FEATURES = ['local-floor', 'bounded-floor', 'webgpu', 'hand-tracking'];
-
 export function setupControllers(renderer, scene) {
-  const button = VRButton.createButton(renderer, { optionalFeatures: SESSION_FEATURES });
+  const button = VRButton.createButton(renderer, {
+    requiredFeatures: [...VR_SESSION_INIT.requiredFeatures],
+    optionalFeatures: [...VR_SESSION_INIT.optionalFeatures],
+  });
   document.body.appendChild(button);
 
-  const controllerModelFactory = new XRControllerModelFactory();
-  const handModelFactory = new XRHandModelFactory(); // <-- AJOUT
+  const controllerModels = new XRControllerModelFactory();
+  const handModels = new XRHandModelFactory();
+  const rayGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
 
-  // ========== 1. MANETTES STANDARD ==========
-  const controller = renderer.xr.getController(0);
-  scene.add(controller);
+  const controllers = [];
+  const rays = [];
+  const hands = [];
 
-  const grip = renderer.xr.getControllerGrip(0);
-  grip.add(controllerModelFactory.createControllerModel(grip));
-  scene.add(grip);
+  for (let i = 0; i < 2; i += 1) {
+    const controller = renderer.xr.getController(i);
+    // La source d'entrée n'est connue qu'à la connexion : on la garde pour l'haptique.
+    controller.addEventListener('connected', (event) => (controller.userData.inputSource = event.data));
+    controller.addEventListener('disconnected', () => (controller.userData.inputSource = null));
+    const ray = new THREE.Line(rayGeometry, new THREE.LineBasicMaterial({ color: RAY_COLORS.idle }));
+    ray.scale.z = 5;
+    controller.add(ray);
+    scene.add(controller);
 
-  // Ligne de visée
-  const lineGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, 0, -5),
-  ]);
-  const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x00ffff }));
-  controller.add(line);
+    const grip = renderer.xr.getControllerGrip(i);
+    grip.add(controllerModels.createControllerModel(grip));
+    scene.add(grip);
 
-  // ========== 2. HAND TRACKING (Mains) ==========
-  const hand0 = renderer.xr.getHand(0);
-  hand0.add(handModelFactory.createHandModel(hand0, 'mesh'));
-  scene.add(hand0);
+    const hand = renderer.xr.getHand(i);
+    hand.add(handModels.createHandModel(hand, 'mesh'));
+    hand.addEventListener('connected', (event) => (hand.userData.inputSource = event.data));
+    scene.add(hand);
 
-  const hand1 = renderer.xr.getHand(1);
-  hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
-  scene.add(hand1);
+    controllers.push(controller);
+    rays.push(ray);
+    hands.push(hand);
+  }
 
-  return { 
-    controller, 
-    grip, 
-    button,
-    hands: [hand0, hand1] // On retourne les mains pour que main.mjs puisse les utiliser
-  };
+  return { controllers, hands, rays, button };
 }

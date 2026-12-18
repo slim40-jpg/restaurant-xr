@@ -194,3 +194,19 @@ body.in-ar-mode #status { background: rgba(0, 0, 0, 0.85); border: 1px solid rgb
   #table-card { inset: auto 12px 12px 12px; top: auto; }
   .session-mode { display: none; }
 }
+
+/* ---------- AR : bouton « reposer la maquette » (dans le DOM overlay) ---------- */
+.ar-replace {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1001;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: rgba(13, 13, 22, 0.8);
+  color: #fff;
+  font: 600 14px system-ui, sans-serif;
+}
+body.in-ar-mode #ambience,
+body.in-ar-mode #view-toggle { display: none; }

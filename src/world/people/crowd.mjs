@@ -98,6 +98,23 @@ export function createCrowd({ tablesGroup, onGreet = () => {}, density = 0.85 })
       if (table && table.userData.status === status) syncTable(table);
     },
 
+    /**
+     * Réponse à un signe de la main de l'utilisateur (body-tracking / mains) : le membre du
+     * personnel d'accueil le plus proche lui rend son salut.
+     * @param {{ x: number, z: number }} viewer Position de l'utilisateur (repère restaurant).
+     * @returns {'doorman'|'host'|null} Qui a répondu, `null` si personne n'est à portée.
+     */
+    respondToWave(viewer) {
+      const reach = (agent) => Math.hypot(viewer.x - agent.walker.x, viewer.z - agent.walker.z);
+      const who = reach(staff.doorman) <= reach(staff.host) ? 'doorman' : 'host';
+      const agent = who === 'doorman' ? staff.doorman : staff.host;
+      if (reach(agent) > 9) return null;
+      agent.lookHeading = headingOf(viewer.x - agent.walker.x, viewer.z - agent.walker.z);
+      agent.do({ wait: 1.6, gesture: 'wave' });
+      (who === 'doorman' ? staff.doormanBubble : staff.hostBubble).say('¡Hola! Un plaisir de vous voir.', 4);
+      return who;
+    },
+
     update(dt, time, viewer = null) {
       parties.forEach((party) => party.update(dt, time));
       staff.update(dt, time);

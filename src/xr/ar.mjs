@@ -1,133 +1,166 @@
 /**
  * @file    src/xr/ar.mjs
- * @brief   Mode réalité augmentée.
- * @author  Slim Selmi
- * @date    2026-12-09
+ * @brief   Mode réalité augmentée : la salle vivante en maquette posée sur une vraie table.
+ * @author  Slim Selmi — Développement 3D / WebXR
+ * @date    2026-12-18
+ * @role    Orchestration d'une session immersive-ar. Chaque image : hit-test → réticule, ancre →
+ *          pose de la maquette, plans détectés → surfaces, profondeur → distance et échelle,
+ *          estimation de lumière → éclairage. Une fois posée, toucher une table l'ouvre.
  */
 
+import * as THREE from 'three/webgpu';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
+
 import { createArHint } from './ar-hint.mjs';
-import { XRFeatures } from './features.mjs';
+import { createDepthProbe, scaleForDistance } from './ar/depth.mjs';
+import { createLightEstimation } from './ar/light-estimation.mjs';
+import { createPlaneVisualizer } from './ar/planes.mjs';
+import { createPlacement } from './ar/placement.mjs';
+import { buildArSessionInit, grantedFeatures } from './session-config.mjs';
+import { pickTableAlongRay } from './table-ray.mjs';
 
-const MODEL_SCALE = 0.12;
-const HINT_TEXT = 'Visez le sol ou une table, puis touchez l’écran pour poser le restaurant.';
+const AIM_TEXT = 'Visez une table ou le sol, puis touchez l’écran pour poser le restaurant.';
+const PLACED_TEXT = 'Touchez une table de la maquette pour la réserver.';
 
-export function setupAR({ renderer, scene, restaurant, worldPanel = null, ambientLight = null }) {
-  const hint = createArHint(HINT_TEXT);
-  
-  // Initialize the orchestrator
-  const features = new XRFeatures(renderer, scene, ambientLight);
+/**
+ * Formate la distance mesurée pour l'aide à l'écran.
+ * @param {number|null} meters Distance en mètres.
+ * @returns {string} Suffixe lisible, vide si inconnue.
+ */
+export function describeDistance(meters) {
+  return meters === null || !Number.isFinite(meters) ? '' : ` Surface à ${meters.toFixed(2).replace('.', ',')} m.`;
+}
 
-  // 1. Get the session init config from features
-  const sessionConfig = features.getSessionInit();
-  
-  // 2. FORCE the 'webgpu' feature. Three.js WebGPU renderer will crash without this.
-  if (!sessionConfig.requiredFeatures.includes('webgpu')) {
-    sessionConfig.requiredFeatures.push('webgpu');
-  }
+/**
+ * Installe le mode AR.
+ * @param {{ renderer: object, scene: THREE.Scene, restaurant: THREE.Object3D, lights: object,
+ *   getTables: () => object[], onSelectTable: (table: object) => void, hidden?: THREE.Object3D[] }} deps
+ *   Dépendances ; `hidden` liste les objets masqués pendant la session (panneau 3D…).
+ * @returns {{ button: HTMLElement, update: (frame: XRFrame|null) => void, isActive: () => boolean }} Mode AR.
+ */
+export function setupAR({ renderer, scene, restaurant, lights, getTables, onSelectTable, hidden = [] }) {
+  const hint = createArHint(AIM_TEXT);
+  const placement = createPlacement({ scene, target: restaurant });
+  const planes = createPlaneVisualizer({ scene });
+  const depth = createDepthProbe();
+  const light = createLightEstimation({ scene, lights });
 
-  // Create AR button using the updated session init
-  const button = ARButton.createButton(renderer, sessionConfig);
+  // Le DOM overlay recouvre tout le document : fiche de table, toasts et bouton « reposer » restent utilisables.
+  const button = ARButton.createButton(renderer, buildArSessionInit(document.body));
   button.style.bottom = '64px';
   document.body.appendChild(button);
 
+  const replace = document.createElement('button');
+  replace.className = 'ar-replace';
+  replace.type = 'button';
+  replace.textContent = 'Reposer la maquette';
+  replace.hidden = true;
+  replace.addEventListener('beforexrselect', (event) => event.preventDefault());
+  replace.addEventListener('click', () => {
+    placement.reset();
+    restaurant.visible = false;
+    replace.hidden = true;
+    planes.setVisible(true);
+    hint.show(AIM_TEXT);
+  });
+  document.body.appendChild(replace);
+
   let session = null;
-  let placed = false;
-  let supported = false;
-  let environment = null;
-  let previousBackground = scene.background;
-  let previousPanel = true;
+  let saved = null;
+  let scale = scaleForDistance(null);
+  const environment = () => restaurant.children.find((child) => child.userData.isEnvironment === true) ?? null;
 
-  function restoreScene() {
-    scene.background = previousBackground;
-    if (environment) environment.visible = true;
-    if (worldPanel) worldPanel.object3D.visible = previousPanel;
-    restaurant.scale.setScalar(1);
-    restaurant.position.set(0, 0, 0);
-    features.onSessionEnd();
+  /** Rayon de l'entrée (doigt sur l'écran, main ou manette) exprimé dans le repère du restaurant. */
+  function rayInRestaurant(frame, source) {
+    const pose = frame?.getPose(source.targetRaySpace, renderer.xr.getReferenceSpace());
+    if (!pose) return null;
+    const matrix = new THREE.Matrix4().fromArray(pose.transform.matrix);
+    const inverse = restaurant.matrixWorld.clone().invert();
+    const origin = new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(inverse);
+    const direction = new THREE.Vector3(0, 0, -1).transformDirection(matrix).transformDirection(inverse);
+    return { origin, direction };
   }
 
-  function handleSelect() {
-    if (!features.reticle || !features.reticle.visible) return;
-    restaurant.position.copy(features.reticle.position);
-    placed = true;
-    features.reticle.visible = false;
+  async function onSelect(event) {
+    if (!placement.placed) {
+      if (await placement.place()) {
+        restaurant.visible = true;
+        replace.hidden = false;
+        planes.setVisible(false);
+        hint.show(`${PLACED_TEXT} (${placement.mode === 'anchor' ? 'ancrée' : 'posée'})`);
+      }
+      return;
+    }
+    const ray = rayInRestaurant(event.frame, event.inputSource);
+    const hit = ray ? pickTableAlongRay(ray, getTables()) : null;
+    if (hit) onSelectTable(hit.table);
   }
 
-  async function beginSession() {
+  async function begin() {
     session = renderer.xr.getSession();
-    if (!session) return;
-
-    placed = false;
-    previousBackground = scene.background;
-    previousPanel = worldPanel ? worldPanel.object3D.visible : true;
-    
-    // Hide 3D environment for AR
+    if (!session || session.mode !== 'immersive-ar') return (session = null);
+    const env = environment();
+    saved = { background: scene.background, fog: scene.fog, env: env?.visible ?? true };
     scene.background = null;
-    environment = restaurant.children.find((child) => child.userData.isEnvironment === true) ?? null;
-    if (environment) environment.visible = false;
-    if (worldPanel) worldPanel.object3D.visible = false;
-    
-    restaurant.scale.setScalar(MODEL_SCALE);
-    restaurant.position.set(0, 0, 0);
-    
-    hint.show(HINT_TEXT);
-    session.addEventListener('select', handleSelect);
-
+    scene.fog = null;
+    if (env) env.visible = false;
+    hidden.forEach((object) => (object.visible = false));
+    restaurant.scale.setScalar(scale);
+    restaurant.visible = false; // invisible tant qu'elle n'est pas posée sur une surface réelle
+    document.body.classList.add('in-ar-mode');
+    hint.show(AIM_TEXT);
+    session.addEventListener('select', onSelect);
+    console.info('[AR] Fonctionnalités accordées :', grantedFeatures(session).join(', ') || 'inconnues');
     try {
-      // Initialize advanced features
-      await features.onSessionStart(session);
-      await features.setupHitTest(session);
+      await placement.start(session);
+      await light.start(session);
     } catch (error) {
-      console.error('AR Setup failed:', error);
-      endSession();
+      console.error('[AR] Démarrage impossible :', error);
+      hint.show('Le hit-test est indisponible : la réalité augmentée ne peut pas démarrer.');
     }
   }
 
-  function handleSessionStart() {
-    beginSession().catch((error) => console.error('AR Session error:', error));
-  }
-
-  function handleSessionEnd() {
-    if (session) session.removeEventListener('select', handleSelect);
+  function end() {
+    if (!session) return;
+    session.removeEventListener('select', onSelect);
     session = null;
-    placed = false;
-    restoreScene();
+    placement.stop();
+    planes.clear();
+    light.stop();
+    scene.background = saved.background;
+    scene.fog = saved.fog;
+    const env = environment();
+    if (env) env.visible = saved.env;
+    restaurant.scale.setScalar(1);
+    restaurant.position.set(0, 0, 0);
+    restaurant.rotation.set(0, 0, 0);
+    restaurant.visible = true;
+    hidden.forEach((object) => (object.visible = true));
+    document.body.classList.remove('in-ar-mode');
+    replace.hidden = true;
     hint.hide();
   }
 
-  function update(frame) {
-    if (frame) {
-      features.update(frame, renderer.xr.getReferenceSpace());
-    }
-  }
+  renderer.xr.addEventListener('sessionstart', () => void begin());
+  renderer.xr.addEventListener('sessionend', end);
 
-  function endSession() {
-    const active = renderer.xr.getSession() ?? session;
-    if (active) active.end().catch((e) => console.error(e));
-  }
+  return {
+    button,
+    isActive: () => session !== null,
 
-  function start() {
-    if (supported) button.click();
-    else hint.show('La réalité augmentée n’est pas disponible sur cet appareil.');
-  }
-
-  function dispose() {
-    if (session) restoreScene();
-    renderer.xr.removeEventListener('sessionstart', handleSessionStart);
-    renderer.xr.removeEventListener('sessionend', handleSessionEnd);
-    button.remove();
-    hint.remove();
-  }
-
-  renderer.xr.addEventListener('sessionstart', handleSessionStart);
-  renderer.xr.addEventListener('sessionend', handleSessionEnd);
-
-  if (typeof navigator !== 'undefined' && navigator.xr) {
-    navigator.xr.isSessionSupported('immersive-ar')
-      .then((value) => (supported = value))
-      .catch(() => (supported = false));
-  }
-
-  return { button, start, stop: endSession, dispose, isSupported: () => supported, update };
+    update(frame) {
+      if (!session || !frame) return;
+      const space = renderer.xr.getReferenceSpace();
+      placement.update(frame, space);
+      light.update(frame);
+      const planeCount = planes.update(frame, space);
+      if (placement.placed) return;
+      // Avant la pose : la profondeur réelle règle la taille de la maquette et renseigne l'aide.
+      const meters = depth.update(frame, space);
+      scale = scaleForDistance(meters);
+      restaurant.scale.setScalar(scale);
+      const planesText = planeCount > 0 ? ` ${planeCount} surface(s) détectée(s).` : '';
+      hint.show(AIM_TEXT + describeDistance(meters) + planesText);
+    },
+  };
 }
