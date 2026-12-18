@@ -5,7 +5,8 @@
  * @date    2026-12-18
  * @role    Composition XR hors de main.mjs : manettes et mains (survol haptique, réservation à la
  *          gâchette, téléportation), signe de la main (body-tracking) auquel répond l'accueil,
- *          et mode AR (hit-test, ancres, plans, profondeur, lumière, DOM overlay).
+ *          ardoise d'accueil en couche de composition (layers) et mode AR (hit-test, ancres,
+ *          plans, profondeur, lumière, DOM overlay).
  */
 
 import { Vector3 } from 'three/webgpu';
@@ -17,6 +18,7 @@ import { setupAR } from '../xr/ar.mjs';
 import { createBodyGestures } from '../xr/body-gestures.mjs';
 import { setupControllers } from '../xr/controllers.mjs';
 import { playHaptic } from '../xr/haptics.mjs';
+import { createMenuLayer } from '../xr/menu-layer.mjs';
 import { createVRInput } from '../xr/vr-input.mjs';
 
 /**
@@ -25,7 +27,8 @@ import { createVRInput } from '../xr/vr-input.mjs';
  *   restaurant: import('three').Object3D, tablesGroup: import('three').Group, life: object,
  *   lights: object, statusPanel: object, worldPanel: object,
  *   reserveTable: (table: object) => Promise<boolean>, openTable: (table: object) => void }} deps Dépendances.
- * @returns {{ update: (dt: number, frame: XRFrame|null) => void, ar: object }} Boucle XR.
+ * @returns {{ update: (dt: number, frame: XRFrame|null) => void, onStatusChange: () => void, ar: object }}
+ *   Boucle XR ; `onStatusChange` remet l'ardoise à jour.
  */
 export function createXRWiring(deps) {
   const { renderer, scene, camera, restaurant, tablesGroup, life, statusPanel } = deps;
@@ -85,9 +88,14 @@ export function createXRWiring(deps) {
     },
   });
 
+  const board = createMenuLayer({ renderer, parent: restaurant, getTables });
+  board.refresh();
+
   return {
     ar,
+    onStatusChange: () => board.refresh(),
     update(dt, frame) {
+      board.render();
       if (!renderer.xr.isPresenting) return;
       vrInput.update();
       gestures.update(dt, frame);

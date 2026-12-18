@@ -162,6 +162,7 @@ void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store
     tablesGroup,
     onStatusChange: (id, status) => {
       life.onStatusChange(id, status);
+      xr.onStatusChange();
       preferences.refresh();
     },
   });

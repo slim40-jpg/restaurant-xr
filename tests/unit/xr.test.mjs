@@ -19,6 +19,7 @@ import { createPlacement } from '../../src/xr/ar/placement.mjs';
 import { createPlaneVisualizer, polygonGeometry } from '../../src/xr/ar/planes.mjs';
 import { createWaveDetector } from '../../src/xr/body-gestures.mjs';
 import { PATTERNS, actuatorOf, playHaptic } from '../../src/xr/haptics.mjs';
+import { boardContent } from '../../src/xr/menu-layer.mjs';
 import { VR_SESSION_INIT, buildArSessionInit, grantedFeatures } from '../../src/xr/session-config.mjs';
 import { intersectFloor, isValidTeleport, pickTableAlongRay } from '../../src/xr/table-ray.mjs';
 import { TABLE_CATALOGUE } from '../../src/world/layout.mjs';
@@ -190,5 +191,22 @@ describe('AR : placement, plans, profondeur, lumière', () => {
   it('calcule la luminance de la lumière estimée', () => {
     assert.ok(Math.abs(luminance({ x: 1, y: 1, z: 1 }) - 1) < 1e-9);
     assert.ok(luminance({ x: 0, y: 1, z: 0 }) > luminance({ x: 0, y: 0, z: 1 }));
+  });
+});
+
+describe('ardoise en couche XR', () => {
+  it('annonce les tables libres et passe à « complet »', () => {
+    const tables = [
+      { status: 'available' },
+      { status: 'available' },
+      { status: 'occupied' },
+      { status: 'reserved' },
+    ];
+    const { title, lines } = boardContent(tables);
+    assert.match(title, /Ce soir/);
+    assert.match(lines[0], /^2 tables libres/);
+    assert.match(lines[1], /1 tables en service · 1 réservées/);
+    assert.equal(boardContent([{ status: 'occupied' }]).lines[0], 'Complet ce soir');
+    assert.match(boardContent([{ status: 'available' }]).lines[0], /^1 table libre /);
   });
 });

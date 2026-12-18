@@ -72,6 +72,7 @@ export function buildObstacles() {
     box(9.4, 11.6, -4.4, -3.6), // vitrine de maturation
     box(10.65, 11, 3.6, 6.4), // étagère à vins
     ...[-0.4, 0.6, 2.4, 3.4].map((z) => disc(9.4, z, 0.22)), // tabourets du comptoir
+    disc(ROOM_ANCHORS.menuBoard.x, ROOM_ANCHORS.menuBoard.z, 0.35), // ardoise de l'accueil
   ];
   const plants = [
     [-10.3, 6.4],

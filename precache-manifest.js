@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: 'a373f0368b2a',
+  version: '2e6fa03b6470',
   files: [
     './',
     './index.html',
@@ -100,6 +100,7 @@ self.RXR_PRECACHE = {
     './src/xr/body-gestures.mjs',
     './src/xr/controllers.mjs',
     './src/xr/haptics.mjs',
+    './src/xr/menu-layer.mjs',
     './src/xr/session-config.mjs',
     './src/xr/table-ray.mjs',
     './src/xr/vr-input.mjs',

@@ -151,6 +151,8 @@ export const ROOM_ANCHORS = Object.freeze({
   kitchen: Object.freeze({ x: 3.5, z: -7, width: 1.8, height: 2.1 }),
   entrance: Object.freeze({ x: 7, z: 7, width: 1.8, height: 2.4 }),
   hostDesk: Object.freeze({ x: 4.2, z: 6.2 }),
+  // Ardoise « Ce soir » (couche XR) : tournée vers la porte, à côté du trajet porte → accueil.
+  menuBoard: Object.freeze({ x: 5.7, z: 5.3, yaw: Math.atan2(7 - 5.7, 7 - 5.3) }),
   stairs: Object.freeze({
     minX: STAIR.centreX - STAIR.width / 2,
     maxX: STAIR.centreX + STAIR.width / 2,
