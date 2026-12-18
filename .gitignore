@@ -34,3 +34,12 @@ coverage/
 # Fichiers générés par les outils
 .eslintcache
 .prettiercache
+
+# Ne jamais versionner d'identifiants (cf. incident secret.txt, 2026-12-18)
+secret*
+*.pem
+*.key
+
+# Rapports de tests
+test-results/
+playwright-report/
