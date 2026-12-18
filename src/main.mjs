@@ -6,8 +6,7 @@
  * @role    Composition uniquement : aucune logique métier ici, chaque bloc délègue à son module.
  */
 
-import { Vector3 } from 'three';
-
+import { createLivingRestaurant } from './app/living-restaurant.mjs';
 import { STATUS_ELEMENT_ID } from './config/constants.mjs';
 import { registerServiceWorker } from './core/pwa.mjs';
 import { createXRRenderer } from './core/renderer.mjs';
@@ -29,7 +28,6 @@ import { createTableCard } from './ui/table-card.mjs';
 import { toast } from './ui/toast.mjs';
 import { createViewToggle } from './ui/view-toggle.mjs';
 import { LEVELS } from './world/layout.mjs';
-import { createCrowd } from './world/people/crowd.mjs';
 import { buildRestaurant } from './world/restaurant.mjs';
 import { WALK_COLLIDERS, surfaceHeightAt } from './world/walkable.mjs';
 import { setupAR } from './xr/ar.mjs';
@@ -49,13 +47,15 @@ camera.position.set(0, 1.95, 6.2);
 const { restaurant, tablesGroup } = buildRestaurant();
 scene.add(restaurant);
 
-// La foule vit dans le repère du restaurant : en AR, elle suit la maquette posée sur la table.
-const crowd = createCrowd({
+// Foule, vapeur et poussière (compute WGSL), son spatial : tout suit le statut des tables.
+const life = createLivingRestaurant({
+  renderer,
+  camera,
+  restaurant,
   tablesGroup,
-  onGreet: (who, text) => toast(` : « ${text} »`),
+  hudContainer: byId('ambience'),
+  onGreet: (who, text) => toast(`${who === 'doorman' ? 'Le portier' : 'L’hôtesse'} : « ${text} »`),
 });
-restaurant.add(crowd.object3D);
-const viewer = new Vector3();
 
 const worldPanel = createWorldStatusPanel({ position: [0, 2.55, -2.6], size: [3, 0.8] });
 worldPanel.object3D.visible = false;
@@ -153,6 +153,8 @@ const ar = setupAR({ renderer, scene, restaurant, worldPanel, ambientLight });
 void xrRenderer.init().then((status) => badge.update(renderer, status.reason));
 
 registerServiceWorker();
+// Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
+if (new URLSearchParams(window.location.search).has('debug')) window.__rxr = { camera, controls, life, tablesGroup, renderer };
 
 // ========== 5. SESSION DE RÉSERVATION ==========
 void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store, user }) => {
@@ -161,7 +163,7 @@ void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store
     store,
     tablesGroup,
     onStatusChange: (id, status) => {
-      crowd.setTableStatus(id, status);
+      life.onStatusChange(id, status);
       preferences.refresh();
     },
   });
@@ -181,8 +183,7 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   worldPanel.update(camera);
   worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
 
-  restaurant.worldToLocal(camera.getWorldPosition(viewer));
-  crowd.update(delta, time / 1000, viewer);
+  life.update(delta, time / 1000);
   ar.update(frame);
   highlighter.update(delta);
   badge.update(renderer);

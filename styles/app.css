@@ -136,7 +136,7 @@ body {
 #ambience {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: 58px;
   z-index: 100;
   display: flex;
   gap: 8px;

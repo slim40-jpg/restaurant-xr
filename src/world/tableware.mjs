@@ -28,6 +28,8 @@ const MAT = {
   brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.35, metalness: 0.8 }),
   flame: new THREE.MeshBasicMaterial({ color: 0xffa24d }),
 };
+// Repère pour src/render/flames.mjs : en WebGPU, ce matériau est remplacé par la flamme WGSL.
+MAT.flame.userData.flame = true;
 
 /** Géométries partagées par les 54 couverts. */
 const GEO = {

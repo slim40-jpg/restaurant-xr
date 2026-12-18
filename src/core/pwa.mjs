@@ -52,6 +52,9 @@ function showUpdateBanner() {
  * @returns {void}
  */
 function watchForUpdates(registration) {
+  // Premier passage : aucun worker ne contrôlait la page. L'activation qui suit n'est pas une
+  // mise à jour (clients.claim() crée le contrôleur) : la bannière ne doit pas apparaître.
+  const hadController = Boolean(navigator.serviceWorker.controller);
   registration.addEventListener('updatefound', () => {
     const installing = registration.installing;
     if (!installing) {
@@ -60,7 +63,7 @@ function watchForUpdates(registration) {
 
     installing.addEventListener('statechange', () => {
       // `controller` non nul = mise à jour d'une application déjà installée.
-      if (installing.state === 'activated' && navigator.serviceWorker.controller) {
+      if (installing.state === 'activated' && hadController) {
         showUpdateBanner();
       }
     });
