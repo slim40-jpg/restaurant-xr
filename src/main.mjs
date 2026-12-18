@@ -6,6 +6,8 @@
  * @role    Composition uniquement : aucune logique métier ici, chaque bloc délègue à son module.
  */
 
+import { Vector3 } from 'three';
+
 import { STATUS_ELEMENT_ID } from './config/constants.mjs';
 import { registerServiceWorker } from './core/pwa.mjs';
 import { createXRRenderer } from './core/renderer.mjs';
@@ -27,6 +29,7 @@ import { createTableCard } from './ui/table-card.mjs';
 import { toast } from './ui/toast.mjs';
 import { createViewToggle } from './ui/view-toggle.mjs';
 import { LEVELS } from './world/layout.mjs';
+import { createCrowd } from './world/people/crowd.mjs';
 import { buildRestaurant } from './world/restaurant.mjs';
 import { WALK_COLLIDERS, surfaceHeightAt } from './world/walkable.mjs';
 import { setupAR } from './xr/ar.mjs';
@@ -45,6 +48,14 @@ camera.position.set(0, 1.95, 6.2);
 // ========== 2. RESTAURANT ET PANNEAUX ==========
 const { restaurant, tablesGroup } = buildRestaurant();
 scene.add(restaurant);
+
+// La foule vit dans le repère du restaurant : en AR, elle suit la maquette posée sur la table.
+const crowd = createCrowd({
+  tablesGroup,
+  onGreet: (who, text) => toast(` : « ${text} »`),
+});
+restaurant.add(crowd.object3D);
+const viewer = new Vector3();
 
 const worldPanel = createWorldStatusPanel({ position: [0, 2.55, -2.6], size: [3, 0.8] });
 worldPanel.object3D.visible = false;
@@ -149,7 +160,10 @@ void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store
   reservations = createReservationSync({
     store,
     tablesGroup,
-    onStatusChange: () => preferences.refresh(),
+    onStatusChange: (id, status) => {
+      crowd.setTableStatus(id, status);
+      preferences.refresh();
+    },
   });
   await reservations.start();
   preferences.refresh();
@@ -167,6 +181,8 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   worldPanel.update(camera);
   worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
 
+  restaurant.worldToLocal(camera.getWorldPosition(viewer));
+  crowd.update(delta, time / 1000, viewer);
   ar.update(frame);
   highlighter.update(delta);
   badge.update(renderer);

@@ -43,6 +43,7 @@
 
       import { addLighting, createScene } from '../src/core/scene.mjs';
       import { buildRestaurant } from '../src/world/restaurant.mjs';
+      import { createCrowd } from '../src/world/people/crowd.mjs';
 
       // Ce fichier existe uniquement pour la vérification visuelle : l'application
       // tourne en WebGPU seul, et le rendu WebGPU ne produit aucune frame en headless.
@@ -58,7 +59,17 @@
 
       const { scene, camera } = createScene();
       addLighting(scene);
-      scene.add(buildRestaurant().restaurant);
+      const { restaurant, tablesGroup } = buildRestaurant();
+      scene.add(restaurant);
+      const params0 = new URLSearchParams(window.location.search);
+      const crowd = params0.get('crowd') === '0' ? null : createCrowd({ tablesGroup });
+      if (crowd) {
+        restaurant.add(crowd.object3D);
+        // Préchauffage : simule N secondes pour capturer la salle en mouvement, pas à l'arrêt.
+        const warm = Number(params0.get('t') ?? 14);
+        for (let s = 0; s < warm; s += 1 / 30) crowd.update(1 / 30, s, null);
+        window.__crowdStats = crowd.stats();
+      }
 
       // Points de vue nommés : ?view=salle | rue | terrasse | mezzanine | bar
       const VIEWS = {
@@ -69,6 +80,11 @@
         bar: { pos: [4, 1.7, 2.5], target: [10.5, 1.4, 1.5] },
         entree: { pos: [7, 1.75, 1.6], target: [7, 2.2, 7] },
         'nave-large': { pos: [0, 1.8, 6.6], target: [0, 3.2, -3] },
+        tablee: { pos: [-2.2, 1.65, -1.4], target: [-1.2, 0.9, -5.4] },
+        accueil: { pos: [6.4, 1.7, 9.6], target: [6.6, 1.3, 6.2] },
+        huitres: { pos: [-1.2, 1.7, 1.6], target: [-2.2, 1.1, 5.0] },
+        fenetre: { pos: [-5.2, 1.7, 1.8], target: [-9.3, 0.9, 3.4] },
+        plongee: { pos: [3, 9.5, 9], target: [0, 0, -1] },
       };
 
       const view = new URLSearchParams(window.location.search).get('view') ?? 'salle';

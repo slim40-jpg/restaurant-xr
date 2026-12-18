@@ -102,30 +102,33 @@ function table(id, level, zone, capacity, shape, x, z, rotation, features, statu
 }
 
 /**
- * Le catalogue complet du lieu. T01..T16 gardent identifiants, positions et états d'origine ;
+ * Le catalogue complet du lieu. Les statuts décrivent la salle à l'ouverture du service du soir :
+ * dix tables déjà attablées (des convives y sont assis, voir people/diners.mjs), trois réservées,
+ * six libres à réserver. Le réseau (Supabase ou mode local) surcharge ensuite ces valeurs.
+ * T01..T16 gardent identifiants, positions et états d'origine ;
  * T17..T20 vivent en terrasse, T21..T24 sur la mezzanine. Les identifiants sont stables et
  * jamais dérivés des coordonnées : une table peut être déplacée sans casser la sélection.
  */
 export const TABLE_CATALOGUE = Object.freeze([
   table('T01', LEVELS.GROUND, WINDOW, 2, 'round', -9.3, -3.0, 0, [VIEW], 'available'),
-  table('T02', LEVELS.GROUND, WINDOW, 4, 'round', -9.3, -1.0, 0, [VIEW], 'reserved'),
+  table('T02', LEVELS.GROUND, WINDOW, 4, 'round', -9.3, -1.0, 0, [VIEW], 'occupied'),
   table('T03', LEVELS.GROUND, WINDOW, 2, 'round', -9.3, 1.2, 0, [VIEW], 'available'),
   table('T04', LEVELS.GROUND, WINDOW, 4, 'round', -9.3, 3.6, 0, [VIEW], 'occupied'),
-  table('T05', LEVELS.GROUND, WINDOW, 2, 'round', -9.3, 5.6, 0, [VIEW], 'available'),
-  table('T06', LEVELS.GROUND, CORNER, 6, 'rect', -9.1, -5.7, Math.PI / 2, [PRIVATE, QUIET], 'available'),
+  table('T05', LEVELS.GROUND, WINDOW, 2, 'round', -9.3, 5.6, 0, [VIEW], 'reserved'),
+  table('T06', LEVELS.GROUND, CORNER, 6, 'rect', -9.1, -5.7, Math.PI / 2, [PRIVATE, QUIET], 'occupied'),
   table('T07', LEVELS.GROUND, CORNER, 2, 'round', -6.4, -5.5, 0, [QUIET], 'available'),
   table('T08', LEVELS.GROUND, CORNER, 4, 'round', 8.8, -5.3, 0, [PRIVATE, QUIET, NEAR_WC], 'unavailable'),
   table('T09', LEVELS.GROUND, BANQUETTE, 4, 'round', -3.4, -5.4, 0, [QUIET], 'occupied'),
-  table('T10', LEVELS.GROUND, BANQUETTE, 6, 'round', -0.4, -5.4, 0, [QUIET], 'available'),
-  table('T11', LEVELS.GROUND, BANQUETTE, 4, 'round', 2.4, -5.4, 0, [QUIET], 'available'),
-  table('T12', LEVELS.GROUND, CENTER, 4, 'round', -4.2, 1.0, Math.PI / 4, [], 'available'),
+  table('T10', LEVELS.GROUND, BANQUETTE, 6, 'round', -0.4, -5.4, 0, [QUIET], 'occupied'),
+  table('T11', LEVELS.GROUND, BANQUETTE, 4, 'round', 2.4, -5.4, 0, [QUIET], 'reserved'),
+  table('T12', LEVELS.GROUND, CENTER, 4, 'round', -4.2, 1.0, Math.PI / 4, [], 'occupied'),
   table('T13', LEVELS.GROUND, CENTER, 2, 'round', 0.0, 1.4, 0, [], 'available'),
-  table('T14', LEVELS.GROUND, CENTER, 4, 'round', 4.2, 0.6, Math.PI / 4, [], 'available'),
-  table('T15', LEVELS.GROUND, BAR, 2, 'round', 9.2, 0.2, 0, [], 'available'),
+  table('T14', LEVELS.GROUND, CENTER, 4, 'round', 4.2, 0.6, Math.PI / 4, [], 'occupied'),
+  table('T15', LEVELS.GROUND, BAR, 2, 'round', 9.2, 0.2, 0, [], 'occupied'),
   table('T16', LEVELS.GROUND, BAR, 2, 'round', 9.2, 2.8, 0, [NEAR_ENTRANCE], 'available'),
-  table('T17', LEVELS.TERRACE, TERRACE, 4, 'round', -5.6, 9.4, Math.PI / 4, [VIEW], 'available'),
+  table('T17', LEVELS.TERRACE, TERRACE, 4, 'round', -5.6, 9.4, Math.PI / 4, [VIEW], 'occupied'),
   table('T18', LEVELS.TERRACE, TERRACE, 4, 'round', -0.6, 9.4, 0, [VIEW], 'available'),
-  table('T19', LEVELS.TERRACE, TERRACE, 4, 'round', 4.2, 10.2, Math.PI / 4, [NEAR_ENTRANCE], 'available'),
+  table('T19', LEVELS.TERRACE, TERRACE, 4, 'round', 4.2, 10.2, Math.PI / 4, [NEAR_ENTRANCE], 'occupied'),
   table('T20', LEVELS.TERRACE, TERRACE, 6, 'rect', -2.8, 13.8, 0, [VIEW, PRIVATE], 'reserved'),
 ]);
 

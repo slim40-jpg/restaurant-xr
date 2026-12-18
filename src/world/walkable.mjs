@@ -58,12 +58,15 @@ export const WALK_COLLIDERS = [
   // Comptoir du bar, bloc d'accueil et banquette du fond.
   box(9.85, HALF_W, -1, 4, 0, 1.2, 'furniture'),
   box(-9.6, 3.6, -HALF_D, -6.3, 0, 1.1, 'furniture'),
-  box(4.5, 5.5, 5.12, 5.68, 0, 1.1, 'furniture'),
+  // Borne d'accueil : alignée sur le maillage de props.mjs (1,0 × 0,55 m centré sur hostDesk).
+  box(3.65, 4.75, 5.9, 6.5, 0, 1.1, 'furniture'),
 
   // Haies et poteaux de la terrasse.
   box(GARDEN.minX - 0.55, GARDEN.minX - 0.05, 7.6, GARDEN.maxZ + 0.4, 0, 1.4, 'hedge'),
   box(GARDEN.maxX + 0.05, GARDEN.maxX + 0.55, 7.6, GARDEN.maxZ + 0.4, 0, 1.4, 'hedge'),
-  box(GARDEN.minX - 0.55, GARDEN.maxX + 0.55, GARDEN.maxZ + 0.2, GARDEN.maxZ + 0.8, 0, 1.4, 'hedge'),
+  // Haie du fond ouverte entre x = 7,1 et 8,5 : c'est le portillon visible dans garden.mjs.
+  box(GARDEN.minX - 0.55, 7.1, GARDEN.maxZ + 0.2, GARDEN.maxZ + 0.8, 0, 1.4, 'hedge'),
+  box(8.5, GARDEN.maxX + 0.55, GARDEN.maxZ + 0.2, GARDEN.maxZ + 0.8, 0, 1.4, 'hedge'),
   ...[
     [-8.6, 9.2],
     [8.6, 9.2],

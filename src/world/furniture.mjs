@@ -48,6 +48,8 @@ function roundRadius(capacity) {
  */
 export function createChair() {
   const chair = new THREE.Group();
+  // Repère pour la foule : un convive s'assoit sur chaque chaise marquée (people/diners.mjs).
+  chair.userData.isChair = true;
 
   const seat = new THREE.Mesh(GEO.seat, MAT.shell);
   seat.position.y = 0.45;
