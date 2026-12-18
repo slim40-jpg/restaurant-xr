@@ -1,0 +1,81 @@
+# Intégration continue de Restaurant XR.
+# 1. qualite : en-têtes, plan de salle, pré-cache PWA, ESLint, Prettier (rapide, sans navigateur)
+# 2. unitaires : node --test sur Node 22 et 24 (réseau, foule et A*, XR simulé, serveur, audio, WGSL)
+# 3. e2e : Playwright + Chromium, WebGPU via l'adaptateur logiciel SwiftShader (repli WebGL 2 sinon)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualite:
+    name: Qualité du code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: En-têtes @file/@author/@date/@role et 200 lignes max
+        run: npm run check:headers
+      - name: Plan de salle (20 tables, aucune collision)
+        run: npm run check:layout
+      - name: Liste de pré-cache du service worker à jour
+        run: npm run check:precache
+      - run: npm run lint
+      - run: npm run format:check
+
+  unitaires:
+    name: Tests unitaires (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+
+  e2e:
+    name: Tests de bout en bout (Playwright)
+    runs-on: ubuntu-latest
+    needs: [qualite, unitaires]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Navigateur Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Parcours réels (démarrage, réservation, multi-onglets, PWA hors-ligne, sécurité)
+        run: npm run test:e2e
+        env:
+          CI: true
+      - name: Rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

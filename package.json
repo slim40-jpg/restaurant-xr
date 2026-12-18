@@ -7,11 +7,17 @@
   "scripts": {
     "dev": "node server.mjs",
     "lint": "eslint .",
-    "format": "prettier --write \"src/**/*.js\" \"scripts/**/*.mjs\" \"*.html\"",
-    "format:check": "prettier --check \"src/**/*.js\" \"scripts/**/*.mjs\" \"*.html\"",
+    "format": "prettier --write \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"tools/**/*.html\" \"*.{mjs,js,html,css,json,webmanifest}\" \"styles/**/*.css\"",
+    "format:check": "prettier --check \"src/**/*.mjs\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" \"tools/**/*.html\" \"*.{mjs,js,html,css,json,webmanifest}\" \"styles/**/*.css\"",
     "check:headers": "node scripts/check-headers.mjs",
     "check:layout": "node scripts/check-layout.mjs",
-    "verify": "npm run check:headers && npm run check:layout && npm run lint && npm run format:check"
+    "check:precache": "node scripts/build-precache.mjs --check",
+    "build:precache": "node scripts/build-precache.mjs",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e",
+    "shots": "node scripts/shoot.mjs",
+    "verify": "npm run check:headers && npm run check:layout && npm run check:precache && npm run lint && npm run format:check && npm run test:unit"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -22,5 +28,8 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

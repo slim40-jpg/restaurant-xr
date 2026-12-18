@@ -1,0 +1,120 @@
+/**
+ * @file    tests/e2e/app.spec.mjs
+ * @brief   Parcours réels dans le navigateur : démarrage, salle vivante, réservation, multi-onglets.
+ * @author  Wassim Hajji — Logique de réservation / tests
+ * @date    2026-12-18
+ * @role    Mode invité (`?demo`) : aucun backend requis. `?debug` expose `window.__rxr` pour lire
+ *          l'état de la scène ; jamais présent sans ce paramètre (vérifié ici aussi).
+ */
+
+import { expect, test } from '@playwright/test';
+
+const APP = '/?demo&debug';
+
+/**
+ * Ouvre l'application et collecte les erreurs de la page.
+ * @param {import('@playwright/test').Page} page Onglet.
+ * @returns {Promise<string[]>} Erreurs (tableau rempli au fil de l'eau).
+ */
+async function openApp(page) {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  await page.goto(APP);
+  await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0);
+  return errors;
+}
+
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!sessionStorage.getItem('rxr-e2e')) {
+      localStorage.clear();
+      sessionStorage.setItem('rxr-e2e', '1');
+    }
+  });
+});
+
+test('démarre sans erreur et la salle est vivante', async ({ page }) => {
+  const errors = await openApp(page);
+  await page.waitForTimeout(3000); // quelques secondes de simulation : serveurs en marche, vapeur
+  const stats = await page.evaluate(() => window.__rxr.life.crowd.stats());
+  expect(stats.diners).toBeGreaterThanOrEqual(20);
+  expect(stats.staff).toBeGreaterThanOrEqual(10);
+  await expect(page.locator('#ambience')).toContainText('convives');
+  await expect(page.locator('#session-chip')).toContainText('Invité');
+  expect(errors).toEqual([]);
+});
+
+test('le moteur de rendu annonce son backend', async ({ page }) => {
+  await openApp(page);
+  const backend = await page.evaluate(() =>
+    window.__rxr.renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2'
+  );
+  test.info().annotations.push({ type: 'backend', description: backend });
+  await expect(page.getByText(/WebGPU|WebGL/).last()).toBeVisible();
+});
+
+test('réserver une table libre : fiche, toast, convives et persistance', async ({ page }) => {
+  await openApp(page);
+  const free = await page.evaluate(() => {
+    const table = window.__rxr.tablesGroup.children.find((t) => t.userData.status === 'available');
+    window.__rxr.tableCard.open(table.userData);
+    return table.userData.id;
+  });
+  await page.locator('.tcard-reserve').click();
+  await expect(page.locator('.toast')).toContainText(`Table ${free} réservée`);
+  const status = () =>
+    page.evaluate(
+      (id) => window.__rxr.tablesGroup.children.find((t) => t.userData.id === id).userData.status,
+      free
+    );
+  expect(await status()).toBe('reserved');
+
+  await page.reload();
+  await page.waitForFunction(() => window.__rxr?.tablesGroup);
+  await expect.poll(status).toBe('reserved');
+});
+
+test('une réservation apparaît dans un autre onglet sans recharger', async ({ context }) => {
+  const tabA = await context.newPage();
+  const tabB = await context.newPage();
+  await openApp(tabA);
+  await openApp(tabB);
+  const id = await tabA.evaluate(() => {
+    const table = window.__rxr.tablesGroup.children.find((t) => t.userData.status === 'available');
+    window.__rxr.tableCard.open(table.userData);
+    return table.userData.id;
+  });
+  await tabA.locator('.tcard-reserve').click();
+  await expect
+    .poll(() =>
+      tabB.evaluate(
+        (t) => window.__rxr.tablesGroup.children.find((c) => c.userData.id === t).userData.status,
+        id
+      )
+    )
+    .toBe('reserved');
+});
+
+test('une table occupée ne peut pas être réservée', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => {
+    const table = window.__rxr.tablesGroup.children.find((t) => t.userData.status === 'occupied');
+    window.__rxr.tableCard.open(table.userData);
+  });
+  await expect(page.locator('.tcard-reserve')).toBeDisabled();
+});
+
+test('le point d’accroche de test n’existe pas sans ?debug', async ({ page }) => {
+  await page.goto('/?demo');
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => typeof window.__rxr)).toBe('undefined');
+});
+
+test('les boutons d’entrée VR et AR sont présents', async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('#VRButton')).toBeAttached();
+  await expect(page.locator('#ARButton')).toBeAttached();
+});

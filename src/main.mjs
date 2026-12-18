@@ -151,7 +151,8 @@ void xrRenderer.init().then((status) => badge.update(renderer, status.reason));
 
 registerServiceWorker();
 // Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
-if (new URLSearchParams(window.location.search).has('debug')) window.__rxr = { camera, controls, life, tablesGroup, renderer };
+if (new URLSearchParams(window.location.search).has('debug'))
+  window.__rxr = { camera, controls, life, tablesGroup, renderer, tableCard };
 
 // ========== 5. SESSION DE RÉSERVATION ==========
 void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store, user }) => {
