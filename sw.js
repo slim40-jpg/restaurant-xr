@@ -1,57 +1,32 @@
 /**
  * @file    sw.js
  * @brief   Service worker : pré-cache de la coque, repli hors-ligne et stratégies de récupération.
- * @author  Hazem Bellili — Intégration assets / UI /
- * @date    2026-11-11
+ * @author  Hazem Bellili — Intégration assets / UI / PWA
+ * @date    2026-12-18 (liste générée ; créé le 2026-11-11)
  * @role    Rendre l'application installable et utilisable sans réseau (worker classique, non module).
  */
 
-const VERSION = 'restaurant-xr-v2';
+// Liste des fichiers et empreinte de leur contenu, générées par scripts/build-precache.mjs.
+// Un changement de precache-manifest.js suffit à publier une nouvelle version du worker.
+self.importScripts('./precache-manifest.js');
+
+const VERSION = `restaurant-xr-${self.RXR_PRECACHE.version}`;
 const THREE_VERSION = '0.187.0';
 const CDN_PREFIX = `https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/`;
 
 // Chemins relatifs : le pré-cache reste valide si l'application est servie depuis
 // un sous-chemin (GitHub Pages, Netlify avec base path, etc.).
 const PRECACHE_URLS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './offline.html',
-  './src/main.mjs',
-  './src/config/constants.mjs',
-  './src/core/renderer.mjs',
-  './src/core/scene.mjs',
-  './src/core/pwa.mjs',
-  './src/world/layout.mjs',
-  './src/world/environment.mjs',
-  './src/world/props.mjs',
-  './src/world/furniture.mjs',
-  './src/world/restaurant.mjs',
-  './src/world/tableware.mjs',
-  './src/xr/ar.mjs',
-  './src/xr/ar-hint.mjs',
-  './src/xr/ar-reticle.mjs',
-  './src/xr/controllers.mjs',
-  './src/interaction/selection.mjs',
-  './src/interaction/pointer.mjs',
-  './src/interaction/controls.mjs',
-  './src/interaction/recommend.mjs',
-  './src/interaction/highlight.mjs',
-  './src/ui/status-panel.mjs',
-  './src/ui/status-panel-3d.mjs',
-  './src/ui/status-fanout.mjs',
-  './src/ui/backend-badge.mjs',
-  './src/ui/webgpu-gate.mjs',
-  './src/ui/preferences.mjs',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
+  ...self.RXR_PRECACHE.files,
   `${CDN_PREFIX}build/three.webgpu.js`,
   `${CDN_PREFIX}build/three.core.js`,
   `${CDN_PREFIX}build/three.tsl.js`,
+  `${CDN_PREFIX}examples/jsm/controls/OrbitControls.js`,
+  `${CDN_PREFIX}examples/jsm/utils/BufferGeometryUtils.js`,
   `${CDN_PREFIX}examples/jsm/webxr/ARButton.js`,
   `${CDN_PREFIX}examples/jsm/webxr/VRButton.js`,
   `${CDN_PREFIX}examples/jsm/webxr/XRControllerModelFactory.js`,
-  `${CDN_PREFIX}examples/jsm/controls/OrbitControls.js`,
+  `${CDN_PREFIX}examples/jsm/webxr/XRHandModelFactory.js`,
 ];
 
 /**
