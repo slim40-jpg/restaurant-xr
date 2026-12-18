@@ -72,7 +72,9 @@ export function createParticleSystem({
         const s = float(instanceIndex).add(time.mul(911));
         const jitter = vec3(hash(s).sub(0.5), hash(s.add(1)).mul(0.3), hash(s.add(2)).sub(0.5)).mul(spread);
         p.assign(vec4(emitter.xyz.add(jitter), hash(s.add(3)).mul(0.3).add(0.7)));
-        v.xyz.assign(vec3(jitter.x.mul(0.6), float(rise).mul(hash(s.add(4)).mul(0.5).add(0.75)), jitter.z.mul(0.6)));
+        v.xyz.assign(
+          vec3(jitter.x.mul(0.6), float(rise).mul(hash(s.add(4)).mul(0.5).add(0.75)), jitter.z.mul(0.6))
+        );
       }).Else(() => {
         p.assign(vec4(0, -100, 0, life.max(-1)));
       });
@@ -87,15 +89,31 @@ export function createParticleSystem({
 
   // Mélange additif : la vapeur et la poussière ne font qu'ajouter de la lumière. En mélange normal,
   // l'opacité était appliquée deux fois et la vapeur assombrissait le décor (fumée grise).
-  const material = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const material = new THREE.SpriteNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
   const attr = positions.toAttribute();
   const lifeLeft = attr.w.max(0);
   material.positionNode = attr.xyz;
-  material.scaleNode = float(size[0]).add(float(1).sub(lifeLeft).mul(size[1] - size[0]));
+  material.scaleNode = float(size[0]).add(
+    float(1)
+      .sub(lifeLeft)
+      .mul(size[1] - size[0])
+  );
   material.colorNode = vec3(new THREE.Color(color));
   const disc = float(1).sub(smoothstep(0.15, 0.5, length(uv().sub(0.5))));
   // Apparition douce, disparition lente : pas de « pop » de sprite.
-  material.opacityNode = disc.mul(smoothstep(0, 0.15, lifeLeft)).mul(float(1).sub(smoothstep(0.75, 1, lifeLeft)).mul(0.6).add(0.4)).mul(opacity);
+  material.opacityNode = disc
+    .mul(smoothstep(0, 0.15, lifeLeft))
+    .mul(
+      float(1)
+        .sub(smoothstep(0.75, 1, lifeLeft))
+        .mul(0.6)
+        .add(0.4)
+    )
+    .mul(opacity);
 
   const sprite = new THREE.Sprite(material);
   sprite.count = count;

@@ -22,7 +22,8 @@ export const STREET_Y = -0.22;
  */
 export function groundHeight(x, z) {
   const inside = x >= -HALF_W && x <= HALF_W && z >= -HALF_D && z <= HALF_D + 0.2;
-  const onDeck = x >= TERRACE.minX - 0.6 && x <= TERRACE.maxX + 0.6 && z >= TERRACE.minZ - 0.3 && z <= TERRACE.maxZ + 0.1;
+  const onDeck =
+    x >= TERRACE.minX - 0.6 && x <= TERRACE.maxX + 0.6 && z >= TERRACE.minZ - 0.3 && z <= TERRACE.maxZ + 0.1;
   return inside || onDeck ? 0 : STREET_Y;
 }
 

@@ -22,8 +22,14 @@ import { createVisitors } from './visitors.mjs';
 export const NAV_BOUNDS = Object.freeze({ minX: -11, maxX: 11, minZ: -7, maxZ: 17.4 });
 
 const GREETINGS = Object.freeze({
-  doorman: ['¡Bienvenidos a El Nacional! Entrez, je vous en prie.', 'Bonsoir ! La salle est pleine de vie ce soir.'],
-  host: ['Bonsoir ! Choisissez votre table sur le plan, je m’occupe du reste.', 'Une table pour combien ? La terrasse est très agréable.'],
+  doorman: [
+    '¡Bienvenidos a El Nacional! Entrez, je vous en prie.',
+    'Bonsoir ! La salle est pleine de vie ce soir.',
+  ],
+  host: [
+    'Bonsoir ! Choisissez votre table sur le plan, je m’occupe du reste.',
+    'Une table pour combien ? La terrasse est très agréable.',
+  ],
 });
 
 /**

@@ -32,7 +32,10 @@ export function setupControllers(renderer, scene) {
 
   const controllerModels = new XRControllerModelFactory();
   const handModels = new XRHandModelFactory();
-  const rayGeometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
+  const rayGeometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0, -1),
+  ]);
 
   const controllers = [];
   const rays = [];

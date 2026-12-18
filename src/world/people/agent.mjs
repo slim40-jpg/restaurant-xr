@@ -74,7 +74,9 @@ export function createAgent(person, { grid, x, z, heading = 0, speed = 1.1, time
         elapsed = 0;
         if (current.walk) {
           // direct : ligne droite (la rue est hors de la grille), sinon trajet A*.
-          walker.path = current.direct ? [current.walk] : (grid.findPath(walker, current.walk) ?? [current.walk]);
+          walker.path = current.direct
+            ? [current.walk]
+            : (grid.findPath(walker, current.walk) ?? [current.walk]);
           walker.index = 0;
         }
       }
@@ -88,7 +90,8 @@ export function createAgent(person, { grid, x, z, heading = 0, speed = 1.1, time
           if (arrived) current = null;
         } else if (current.wait !== undefined) {
           if (current.gesture) gesture = current.gesture;
-          if (current.facing !== undefined) walker.heading = turnToward(walker.heading, current.facing, 4 * dt);
+          if (current.facing !== undefined)
+            walker.heading = turnToward(walker.heading, current.facing, 4 * dt);
           if (elapsed >= current.wait) current = null;
         } else if (current.call) {
           current.call(agent);

@@ -24,7 +24,9 @@ const MAT = {
   label: new THREE.MeshStandardMaterial({ color: 0xece0cb, roughness: 0.8 }),
   ham: new THREE.MeshStandardMaterial({ color: 0xa8333a, roughness: 0.7 }),
   board: new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.8 }),
-  tapa: [0xd4a84a, 0x9b3b2a, 0x6c8a3a, 0xe2d2b0].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })),
+  tapa: [0xd4a84a, 0x9b3b2a, 0x6c8a3a, 0xe2d2b0].map(
+    (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
+  ),
 };
 
 const GEO = {
@@ -73,7 +75,9 @@ function addSides(group, radius) {
 
   const basket = mesh(GEO.basket, MAT.basket, -radius * 0.42, TOP_Y + 0.03, radius * 0.3);
   group.add(basket);
-  [-0.03, 0.03].forEach((dx) => group.add(mesh(GEO.bread, MAT.bread, -radius * 0.42 + dx, TOP_Y + 0.07, radius * 0.3)));
+  [-0.03, 0.03].forEach((dx) =>
+    group.add(mesh(GEO.bread, MAT.bread, -radius * 0.42 + dx, TOP_Y + 0.07, radius * 0.3))
+  );
 
   if (radius >= 0.5) {
     const board = mesh(GEO.board, MAT.board, -radius * 0.35, TOP_Y + 0.01, -radius * 0.4);
@@ -118,7 +122,11 @@ function reservedCard() {
     reservedTexture = new THREE.CanvasTexture(canvas);
     reservedTexture.colorSpace = THREE.SRGBColorSpace;
   }
-  const material = new THREE.MeshStandardMaterial({ map: reservedTexture, roughness: 0.7, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({
+    map: reservedTexture,
+    roughness: 0.7,
+    side: THREE.DoubleSide,
+  });
   const card = new THREE.Group();
   [-1, 1].forEach((side) => {
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), material);
@@ -141,7 +149,14 @@ export function dressTable(table, status, occupiedChairs = []) {
   const group = new THREE.Group();
   group.name = 'table-life';
   const rng = createRng(hashString(`dress-${table.userData.id}`));
-  const radius = table.userData.shape === 'rect' ? 0.5 : table.userData.capacity >= 6 ? 0.75 : table.userData.capacity >= 4 ? 0.55 : 0.4;
+  const radius =
+    table.userData.shape === 'rect'
+      ? 0.5
+      : table.userData.capacity >= 6
+        ? 0.75
+        : table.userData.capacity >= 4
+          ? 0.55
+          : 0.4;
 
   if (status === 'occupied') {
     if (radius >= 0.5) addSharedDish(group, rng);

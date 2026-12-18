@@ -6,7 +6,10 @@ import process from 'node:process';
 const views = process.argv.slice(2);
 const out = process.env.SHOT_DIR ?? 'test-results/shots';
 const server = createAppServer({ log: false }).listen(8123);
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));

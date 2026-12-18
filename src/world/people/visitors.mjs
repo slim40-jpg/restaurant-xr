@@ -41,7 +41,14 @@ export function createVisitors({ grid, group, seed = 99, onArrive = () => {} }) 
     serial += 1;
     const person = createPerson(generateAppearance(seed * 7919 + serial * 31));
     group.add(person.root);
-    const agent = createAgent(person, { grid, x, z, heading, speed: range(rng, 0.95, 1.25), timeOffset: serial });
+    const agent = createAgent(person, {
+      grid,
+      x,
+      z,
+      heading,
+      speed: range(rng, 0.95, 1.25),
+      timeOffset: serial,
+    });
     active.add(agent);
     return agent;
   };
@@ -58,7 +65,11 @@ export function createVisitors({ grid, group, seed = 99, onArrive = () => {} }) 
     const z = STREET_Z[i % 2];
     const walker = spawn(-dir * STREET_X + range(rng, -10, 10), z, dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     const loop = (a) =>
-      a.do({ walk: { x: dir * STREET_X, z }, direct: true }, { call: (b) => b.teleport(-dir * STREET_X, z) }, { call: loop });
+      a.do(
+        { walk: { x: dir * STREET_X, z }, direct: true },
+        { call: (b) => b.teleport(-dir * STREET_X, z) },
+        { call: loop }
+      );
     loop(walker);
   }
 

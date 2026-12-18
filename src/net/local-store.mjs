@@ -81,10 +81,17 @@ export function createLocalStore({ storage = defaultStorage(), channel, now = ()
       const backendId = toBackendId(tableId);
       if (backendId === null) return { error: 'Table inconnue.' };
       const rows = read();
-      if (rows.some((r) => r.table_id === backendId && (r.status === 'confirmed' || r.status === 'occupied'))) {
+      if (
+        rows.some((r) => r.table_id === backendId && (r.status === 'confirmed' || r.status === 'occupied'))
+      ) {
         return { error: 'Cette table est déjà réservée.' };
       }
-      rows.push({ table_id: backendId, status: 'confirmed', guest_name: guestName, created_at: now().toISOString() });
+      rows.push({
+        table_id: backendId,
+        status: 'confirmed',
+        guest_name: guestName,
+        created_at: now().toISOString(),
+      });
       write(rows);
       emit({ eventType: 'INSERT', tableId: toCatalogueId(backendId), status: 'confirmed' }, true);
       return { success: true };

@@ -10,8 +10,15 @@
 export const PATTERNS = Object.freeze({
   hover: [[0.15, 12, 0]],
   select: [[0.6, 40, 0]],
-  success: [[0.5, 50, 70], [0.8, 90, 0]],
-  error: [[0.9, 30, 40], [0.9, 30, 40], [0.9, 30, 0]],
+  success: [
+    [0.5, 50, 70],
+    [0.8, 90, 0],
+  ],
+  error: [
+    [0.9, 30, 40],
+    [0.9, 30, 40],
+    [0.9, 30, 0],
+  ],
   teleport: [[0.35, 25, 0]],
 });
 
@@ -41,7 +48,12 @@ export function playHaptic(source, name, schedule = setTimeout) {
   for (const [intensity, duration, gap] of steps) {
     schedule(() => {
       if (typeof actuator.pulse === 'function') actuator.pulse(intensity, duration);
-      else actuator.playEffect?.('dual-rumble', { duration, strongMagnitude: intensity, weakMagnitude: intensity });
+      else
+        actuator.playEffect?.('dual-rumble', {
+          duration,
+          strongMagnitude: intensity,
+          weakMagnitude: intensity,
+        });
     }, at);
     at += duration + gap;
   }

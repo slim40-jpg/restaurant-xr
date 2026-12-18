@@ -47,7 +47,12 @@ const joint = (name, parent, x = 0, y = 0, z = 0) => {
 
 /** Objets tenus en main, masqués par défaut : verre de vin (gauche), fourchette (droite), plateau. */
 function createHandProps(joints) {
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xdfe9ee, transparent: true, opacity: 0.5, roughness: 0.1 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xdfe9ee,
+    transparent: true,
+    opacity: 0.5,
+    roughness: 0.1,
+  });
   const wineMat = new THREE.MeshStandardMaterial({ color: 0x5a0f1c, roughness: 0.3 });
   const glass = new THREE.Group();
   glass.add(new THREE.Mesh(cylinder(0.003, 0.003, 0.08, 6), glassMat));
@@ -61,7 +66,10 @@ function createHandProps(joints) {
   glass.visible = false;
   joints.wristL.add(glass);
 
-  const fork = new THREE.Mesh(boxGeo(0.008, 0.16, 0.004), new THREE.MeshStandardMaterial({ color: 0xc8c8cc, metalness: 0.9, roughness: 0.25 }));
+  const fork = new THREE.Mesh(
+    boxGeo(0.008, 0.16, 0.004),
+    new THREE.MeshStandardMaterial({ color: 0xc8c8cc, metalness: 0.9, roughness: 0.25 })
+  );
   fork.position.set(0, -0.06, 0.05);
   fork.rotation.x = Math.PI / 2 - 0.4;
   fork.visible = false;
@@ -72,7 +80,10 @@ function createHandProps(joints) {
   const plateMat = new THREE.MeshStandardMaterial({ color: 0xf1e8da, roughness: 0.4 });
   const foodMat = new THREE.MeshStandardMaterial({ color: 0xc98a2e, roughness: 0.8 });
   tray.add(new THREE.Mesh(cylinder(0.2, 0.2, 0.012, 20), trayMat));
-  [[-0.08, 0.02], [0.08, -0.03]].forEach(([x, z]) => {
+  [
+    [-0.08, 0.02],
+    [0.08, -0.03],
+  ].forEach(([x, z]) => {
     const plate = new THREE.Mesh(cylinder(0.075, 0.06, 0.014, 14), plateMat);
     plate.position.set(x, 0.013, z);
     const food = new THREE.Mesh(sphere(0.04, 8, 6), foodMat);
@@ -124,16 +135,25 @@ export function createPerson(look) {
 
   // Bassin, jupe, tablier ou manteau.
   const pelvis = [part(sphere(0.17), look.bottom, { p: [0, 0.02, 0], s: [b, 0.55, 0.68 * b] })];
-  if (look.skirt) pelvis.push(part(cylinder(0.16 * b, 0.27 * b, 0.42), look.bottom, { p: [0, -0.18, 0], s: [1, 1, 0.75] }));
+  if (look.skirt)
+    pelvis.push(part(cylinder(0.16 * b, 0.27 * b, 0.42), look.bottom, { p: [0, -0.18, 0], s: [1, 1, 0.75] }));
   if (look.apron) pelvis.push(part(boxGeo(0.34 * b, 0.66, 0.015), look.apron, { p: [0, -0.3, 0.125 * b] }));
-  if (look.coat) pelvis.push(part(cylinder(0.18 * b, 0.25 * b, 0.6), top, { p: [0, -0.26, 0], s: [1, 1, 0.75] }));
+  if (look.coat)
+    pelvis.push(part(cylinder(0.18 * b, 0.25 * b, 0.6), top, { p: [0, -0.26, 0], s: [1, 1, 0.75] }));
   j.hips.add(segment(pelvis));
 
   // Buste, col et cravate.
   const torso = [part(torsoGeometry(b), top, { s: [1, 1, 0.64] })];
-  torso.push(part(new THREE.ConeGeometry(0.06, 0.08, 3), shirt, { p: [0, 0.43, 0.085 * b], r: [Math.PI, 0, 0], s: [1, 1, 0.3] }));
+  torso.push(
+    part(new THREE.ConeGeometry(0.06, 0.08, 3), shirt, {
+      p: [0, 0.43, 0.085 * b],
+      r: [Math.PI, 0, 0],
+      s: [1, 1, 0.3],
+    })
+  );
   if (look.tie) torso.push(part(boxGeo(0.04, 0.26, 0.012), look.tie, { p: [0, 0.3, 0.118 * b] }));
-  if (look.apron && look.role !== 'waiter') torso.push(part(boxGeo(0.3 * b, 0.3, 0.012), look.apron, { p: [0, 0.2, 0.112 * b] }));
+  if (look.apron && look.role !== 'waiter')
+    torso.push(part(boxGeo(0.3 * b, 0.3, 0.012), look.apron, { p: [0, 0.2, 0.112 * b] }));
   j.spine.add(segment(torso, true));
 
   j.neck.add(segment([part(cylinder(0.045, 0.05, 0.1, 10), look.skin, { p: [0, 0.04, 0] })]));
@@ -143,14 +163,18 @@ export function createPerson(look) {
 
   // Bras : manche longue, courte ou retroussée.
   const forearmColor = look.sleeves === 'long' ? shirt : look.skin;
-  [['L', 1], ['R', -1]].forEach(([side]) => {
-    j[`shoulder${side}`].add(
-      segment([part(capsule(0.046 * b, 0.19), shirt, { p: [0, -0.14, 0] })])
-    );
+  [
+    ['L', 1],
+    ['R', -1],
+  ].forEach(([side]) => {
+    j[`shoulder${side}`].add(segment([part(capsule(0.046 * b, 0.19), shirt, { p: [0, -0.14, 0] })]));
     const fore = [part(capsule(0.038 * b, 0.17), forearmColor, { p: [0, -0.125, 0] })];
-    if (look.sleeves === 'rolled') fore.push(part(cylinder(0.046 * b, 0.046 * b, 0.05, 10), shirt, { p: [0, -0.02, 0] }));
+    if (look.sleeves === 'rolled')
+      fore.push(part(cylinder(0.046 * b, 0.046 * b, 0.05, 10), shirt, { p: [0, -0.02, 0] }));
     j[`elbow${side}`].add(segment(fore));
-    j[`wrist${side}`].add(segment([part(sphere(0.042, 10, 8), look.skin, { p: [0, -0.045, 0.004], s: [0.78, 1.15, 0.52] })]));
+    j[`wrist${side}`].add(
+      segment([part(sphere(0.042, 10, 8), look.skin, { p: [0, -0.045, 0.004], s: [0.78, 1.15, 0.52] })])
+    );
     j[`hip${side}`].add(segment([part(capsule(0.066 * b, 0.28), legColor, { p: [0, -0.21, 0] })], true));
     j[`knee${side}`].add(
       segment([

@@ -29,7 +29,11 @@ export function createDepthProbe() {
     last: () => last,
     update(frame, space) {
       const session = frame?.session;
-      if (!session || session.depthUsage !== 'cpu-optimized' || typeof frame.getDepthInformation !== 'function') {
+      if (
+        !session ||
+        session.depthUsage !== 'cpu-optimized' ||
+        typeof frame.getDepthInformation !== 'function'
+      ) {
         return null;
       }
       const view = frame.getViewerPose(space)?.views?.[0];

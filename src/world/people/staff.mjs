@@ -116,8 +116,20 @@ export function createStaff({ grid, group, getOccupiedTables, seed = 7 }) {
     return { agent, post, timer: range(rng, 3, 8), index: 0 };
   });
 
-  const host = spawn('host', SERVICE_POINTS.hostDesk.x, SERVICE_POINTS.hostDesk.z, SERVICE_POINTS.hostDesk.facing, 30);
-  const doorman = spawn('doorman', SERVICE_POINTS.doorman.x, SERVICE_POINTS.doorman.z, SERVICE_POINTS.doorman.facing, 31);
+  const host = spawn(
+    'host',
+    SERVICE_POINTS.hostDesk.x,
+    SERVICE_POINTS.hostDesk.z,
+    SERVICE_POINTS.hostDesk.facing,
+    30
+  );
+  const doorman = spawn(
+    'doorman',
+    SERVICE_POINTS.doorman.x,
+    SERVICE_POINTS.doorman.z,
+    SERVICE_POINTS.doorman.facing,
+    31
+  );
   const hostBubble = createSpeechBubble(host.person.root);
   const doormanBubble = createSpeechBubble(doorman.person.root, 2.3);
 

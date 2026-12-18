@@ -28,7 +28,9 @@ export function createFlameMaterial() {
   const v = positionLocal.y.div(FLAME_HEIGHT).add(0.5).clamp(0, 1);
 
   // La pointe ondule plus que la base ; la flamme s'allonge quand elle s'intensifie.
-  const sway = sin(time.mul(7.3).add(seed.mul(40))).mul(0.0045).mul(v.mul(v));
+  const sway = sin(time.mul(7.3).add(seed.mul(40)))
+    .mul(0.0045)
+    .mul(v.mul(v));
   material.positionNode = vec3(
     positionLocal.x.mul(mix(float(1.05), float(0.85), v)).add(sway),
     positionLocal.y.mul(flicker.mul(0.5).add(0.6)),

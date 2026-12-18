@@ -136,7 +136,10 @@ export function createVRInput(deps) {
         s.target = null;
         if (s.squeezing && ray) {
           const floor = intersectFloor(ray);
-          const ok = floor && deps.isWalkable(floor.x, floor.z) && isValidTeleport(floor, deps.surfaceHeightAt, deps.colliders);
+          const ok =
+            floor &&
+            deps.isWalkable(floor.x, floor.z) &&
+            isValidTeleport(floor, deps.surfaceHeightAt, deps.colliders);
           if (floor) {
             marker.position.copy(restaurant.localToWorld(new THREE.Vector3(floor.x, 0.01, floor.z)));
             marker.material.color.setHex(ok ? RAY_COLORS.teleport : 0xff5a5a);
@@ -146,7 +149,9 @@ export function createVRInput(deps) {
         }
         const line = rays[i];
         if (line) {
-          line.material.color.setHex(s.squeezing ? RAY_COLORS.teleport : next ? RAY_COLORS.hover : RAY_COLORS.idle);
+          line.material.color.setHex(
+            s.squeezing ? RAY_COLORS.teleport : next ? RAY_COLORS.hover : RAY_COLORS.idle
+          );
           line.scale.z = hit ? Math.max(0.2, hit.distance * restaurant.scale.x) : 5;
         }
       });

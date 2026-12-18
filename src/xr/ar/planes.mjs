@@ -31,8 +31,18 @@ export function createPlaneVisualizer({ scene }) {
   scene.add(group);
   const meshes = new Map();
   const materials = {
-    horizontal: new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.16, depthWrite: false }),
-    vertical: new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.1, depthWrite: false }),
+    horizontal: new THREE.MeshBasicMaterial({
+      color: 0x22c55e,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+    }),
+    vertical: new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.1,
+      depthWrite: false,
+    }),
   };
 
   return {

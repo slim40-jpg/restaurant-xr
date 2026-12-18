@@ -98,7 +98,9 @@ export function hairParts(style, color) {
   } else if (style === 'curly') {
     for (let i = 0; i < 9; i += 1) {
       const a = (i / 9) * Math.PI * 2;
-      parts.push(part(sphere(0.04, 8, 6), color, { p: [Math.cos(a) * 0.085, 0.19, Math.sin(a) * 0.085 - 0.01] }));
+      parts.push(
+        part(sphere(0.04, 8, 6), color, { p: [Math.cos(a) * 0.085, 0.19, Math.sin(a) * 0.085 - 0.01] })
+      );
     }
   }
   return parts;
@@ -114,10 +116,17 @@ export function faceParts(look) {
   const parts = [];
   [-1, 1].forEach((side) => {
     parts.push(part(sphere(0.0125, 8, 6), dark, { p: [side * 0.036, 0.128, 0.093] }));
-    parts.push(part(boxGeo(0.034, 0.007, 0.01), look.hair, { p: [side * 0.037, 0.153, 0.094], r: [0, 0, side * -0.12] }));
+    parts.push(
+      part(boxGeo(0.034, 0.007, 0.01), look.hair, {
+        p: [side * 0.037, 0.153, 0.094],
+        r: [0, 0, side * -0.12],
+      })
+    );
     parts.push(part(sphere(0.022, 8, 6), look.skin, { p: [side * 0.097, 0.112, 0], s: [0.45, 1, 0.8] }));
   });
-  parts.push(part(new THREE.ConeGeometry(0.017, 0.045, 8), look.skin, { p: [0, 0.103, 0.104], r: [Math.PI / 2, 0, 0] }));
+  parts.push(
+    part(new THREE.ConeGeometry(0.017, 0.045, 8), look.skin, { p: [0, 0.103, 0.104], r: [Math.PI / 2, 0, 0] })
+  );
   parts.push(part(boxGeo(0.036, 0.007, 0.01), 0x8a3c34, { p: [0, 0.066, 0.097] }));
   if (look.beard) {
     parts.push(
@@ -129,7 +138,9 @@ export function faceParts(look) {
   }
   if (look.glasses) {
     [-1, 1].forEach((side) => {
-      parts.push(part(new THREE.TorusGeometry(0.021, 0.0035, 6, 14), 0x15151a, { p: [side * 0.036, 0.128, 0.104] }));
+      parts.push(
+        part(new THREE.TorusGeometry(0.021, 0.0035, 6, 14), 0x15151a, { p: [side * 0.036, 0.128, 0.104] })
+      );
     });
     parts.push(part(boxGeo(0.03, 0.004, 0.004), 0x15151a, { p: [0, 0.131, 0.106] }));
   }

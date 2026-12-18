@@ -60,8 +60,12 @@ const disc = (x, z, r) => ({ type: 'disc', x, z, r });
  * @returns {Array<object>} Boîtes et disques en mètres.
  */
 export function buildObstacles() {
-  const fromColliders = WALK_COLLIDERS.filter((c) => c.minY < 1.5).map((c) => box(c.minX, c.maxX, c.minZ, c.maxZ));
-  const islands = BAR_ISLANDS.map(({ x, z, length }) => box(x - length / 2, x + length / 2, z - 1.05, z + 0.5));
+  const fromColliders = WALK_COLLIDERS.filter((c) => c.minY < 1.5).map((c) =>
+    box(c.minX, c.maxX, c.minZ, c.maxZ)
+  );
+  const islands = BAR_ISLANDS.map(({ x, z, length }) =>
+    box(x - length / 2, x + length / 2, z - 1.05, z + 0.5)
+  );
   const signature = [
     box(-3.3, -0.3, 4.4, 5.4), // bar à huîtres
     box(-4.85, -4.35, 4.25, 4.75), // jambon ibérique

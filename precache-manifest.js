@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '40d815bc1038',
+  version: 'a373f0368b2a',
   files: [
     './',
     './index.html',
@@ -41,6 +41,7 @@ self.RXR_PRECACHE = {
     './src/render/particles.mjs',
     './src/render/wgsl-library.mjs',
     './src/ui/admin-panel.mjs',
+    './src/ui/admin-rows.mjs',
     './src/ui/ambience-hud.mjs',
     './src/ui/auth-panel.mjs',
     './src/ui/backend-badge.mjs',

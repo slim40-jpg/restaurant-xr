@@ -183,5 +183,18 @@ export function createNavGrid({ minX, maxX, minZ, maxZ, cell = 0.15, margin = 0.
     return smooth(cells);
   }
 
-  return { cols, rows, cell, minX, minZ, blocked, toCell, toWorld, isFree, nearestFree, findPath, lineOfSight };
+  return {
+    cols,
+    rows,
+    cell,
+    minX,
+    minZ,
+    blocked,
+    toCell,
+    toWorld,
+    isFree,
+    nearestFree,
+    findPath,
+    lineOfSight,
+  };
 }

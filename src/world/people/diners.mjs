@@ -87,7 +87,8 @@ export function seatParty(table, { seed = hashString(table.userData.id), fill = 
         speaker = (speaker + 1 + Math.floor(rng() * (diners.length - 1))) % diners.length;
         speakerTimer = range(rng, 3, 7);
         // Un trait d'esprit sur cinq fait rire la table.
-        if (rng() < 0.2) diners.forEach((d, i) => i !== speaker && ((d.action = 'laugh'), (d.timer = range(rng, 1.2, 2))));
+        if (rng() < 0.2)
+          diners.forEach((d, i) => i !== speaker && ((d.action = 'laugh'), (d.timer = range(rng, 1.2, 2))));
       }
       toastTimer -= dt;
       if (toastTimer <= 0) {

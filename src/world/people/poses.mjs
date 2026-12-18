@@ -9,8 +9,19 @@
 
 /** Articulations pilotées, et donc lissées. */
 export const DRIVEN = Object.freeze([
-  'spine', 'neck', 'head', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR',
-  'wristL', 'wristR', 'hipL', 'hipR', 'kneeL', 'kneeR',
+  'spine',
+  'neck',
+  'head',
+  'shoulderL',
+  'shoulderR',
+  'elbowL',
+  'elbowR',
+  'wristL',
+  'wristR',
+  'hipL',
+  'hipR',
+  'kneeL',
+  'kneeR',
 ]);
 
 /** Cible vide : toutes les rotations à zéro. */

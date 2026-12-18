@@ -28,7 +28,9 @@ const PLACED_TEXT = 'Touchez une table de la maquette pour la réserver.';
  * @returns {string} Suffixe lisible, vide si inconnue.
  */
 export function describeDistance(meters) {
-  return meters === null || !Number.isFinite(meters) ? '' : ` Surface à ${meters.toFixed(2).replace('.', ',')} m.`;
+  return meters === null || !Number.isFinite(meters)
+    ? ''
+    : ` Surface à ${meters.toFixed(2).replace('.', ',')} m.`;
 }
 
 /**
@@ -68,7 +70,8 @@ export function setupAR({ renderer, scene, restaurant, lights, getTables, onSele
   let session = null;
   let saved = null;
   let scale = scaleForDistance(null);
-  const environment = () => restaurant.children.find((child) => child.userData.isEnvironment === true) ?? null;
+  const environment = () =>
+    restaurant.children.find((child) => child.userData.isEnvironment === true) ?? null;
 
   /** Rayon de l'entrée (doigt sur l'écran, main ou manette) exprimé dans le repère du restaurant. */
   function rayInRestaurant(frame, source) {
