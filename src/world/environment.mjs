@@ -8,8 +8,8 @@
 
 import * as THREE from 'three/webgpu';
 
-import { PALETTE, ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
-import { makeTileTexture } from './textures.mjs';
+import { ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
+import { MATERIALS as LX, tiled } from './materials.mjs';
 
 const { WIDTH, DEPTH, HEIGHT } = ROOM_LAYOUT;
 const HALF_W = WIDTH / 2;
@@ -20,14 +20,14 @@ const KITCHEN = ROOM_ANCHORS.kitchen;
 
 /** Matériaux partagés. */
 const MAT = {
-  plaster: new THREE.MeshStandardMaterial({ color: 0xd9cfbf, roughness: 0.95 }),
-  wood: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_DARK, roughness: 0.6 }),
-  woodLight: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_LIGHT, roughness: 0.7 }),
-  terracotta: new THREE.MeshStandardMaterial({ color: 0xb5643c, roughness: 0.85 }),
-  stone: new THREE.MeshStandardMaterial({ color: PALETTE.STONE, roughness: 0.9 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.55, metalness: 0.4 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.34, metalness: 0.85 }),
-  enamel: new THREE.MeshStandardMaterial({ color: 0x1d3a2b, roughness: 0.5 }),
+  plaster: LX.plasterIvory,
+  wood: LX.walnut,
+  woodLight: LX.oak,
+  terracotta: LX.leatherOxblood,
+  stone: LX.plasterClay,
+  iron: LX.bronze,
+  brass: LX.brass,
+  enamel: LX.lacquerEmerald,
 };
 
 /**
@@ -55,18 +55,14 @@ function box(parent, w, h, d, material, x, y, z) {
 function buildFloor(group) {
   const parquet = new THREE.Mesh(
     new THREE.PlaneGeometry(WIDTH, DEPTH),
-    new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_LIGHT, roughness: 0.62 })
+    tiled(LX.floorHerringbone, WIDTH / 4.8, DEPTH / 4.8)
   );
   parquet.rotation.x = -Math.PI / 2;
   parquet.receiveShadow = true;
   group.add(parquet);
 
-  const hexTexture = makeTileTexture(['#8a6842', '#7a5a38', '#96744a'], 10, 'hex');
-  hexTexture.repeat.set(4, 3);
-  const entrance = new THREE.Mesh(
-    new THREE.PlaneGeometry(9, 5),
-    new THREE.MeshStandardMaterial({ map: hexTexture, roughness: 0.7 })
-  );
+  // Entrée : grandes dalles de marbre clair, qui annoncent le lieu dès la porte.
+  const entrance = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), tiled(LX.calacatta, 3, 1.7));
   entrance.rotation.x = -Math.PI / 2;
   entrance.position.set(DOOR.x - 1.2, 0.012, HALF_D - 2.6);
   entrance.receiveShadow = true;
@@ -78,24 +74,16 @@ function buildFloor(group) {
 
 /** Quatre traitements de mur : mosaïque ivoire/vert, carreaux cobalt, boiserie noyer, crème. */
 function buildWalls(group) {
-  const creamTexture = makeTileTexture(['#efe7d8', '#e7ddca'], 8, 'square');
-  creamTexture.repeat.set(10, 6);
-  const cream = new THREE.MeshStandardMaterial({ map: creamTexture, roughness: 0.95 });
+  const cream = LX.plasterIvory;
 
-  // Mur du fond (taperia) : mosaïque hexagonale ivoire et vert.
-  const mosaic = makeTileTexture(['#ede6d6', '#4f7a3a'], 14, 'hex');
-  mosaic.repeat.set(8, 1);
-  const mosaicMat = new THREE.MeshStandardMaterial({ map: mosaic, roughness: 0.85 });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH - 1.2, 4.2), mosaicMat);
+  // Mur du fond : lambris cannelé laqué émeraude, la signature colorée de la salle.
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH - 1.2, 4.2), tiled(LX.emeraldFluted, 22, 1));
   back.position.set(0, 2.1, -HALF_D + 0.13);
   back.receiveShadow = true;
   group.add(back);
 
-  // Mur est (llotja) : carreaux blancs et bleu cobalt sur 2,6 m.
-  const cobalt = makeTileTexture(['#e9e6dd', '#2f4f7a'], 9, 'square');
-  cobalt.repeat.set(6, 2);
-  const cobaltMat = new THREE.MeshStandardMaterial({ map: cobalt, roughness: 0.8 });
-  const east = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH - 1.5, 2.6), cobaltMat);
+  // Mur est : plaques de marbre Calacatta sur 2,6 m, poli miroir.
+  const east = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH - 1.5, 2.6), tiled(LX.calacatta, 4, 1));
   east.rotation.y = -Math.PI / 2;
   east.position.set(HALF_W - 0.13, 1.3, 0);
   group.add(east);

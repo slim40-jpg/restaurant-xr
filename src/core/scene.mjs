@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { EYE_HEIGHT, FAR, FOV, NEAR, SCENE_BACKGROUND_COLOR } from '../config/constants.mjs';
 
 /** Couleur des lampes intérieures et de la terrasse. */
-const WARM = 0xffb46b;
+const WARM = 0xffa860;
 
 /**
  * Crée la scène et la caméra perspective positionnée à hauteur des yeux.
@@ -20,6 +20,8 @@ const WARM = 0xffb46b;
 export function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_BACKGROUND_COLOR);
+  // Soirée : un voile chaud et sombre au loin donne de la profondeur à la nef.
+  scene.fog = new THREE.Fog(0x1a120d, 18, 46);
 
   const camera = new THREE.PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, NEAR, FAR);
   camera.position.set(0, EYE_HEIGHT, 0);
@@ -36,13 +38,15 @@ export function createScene() {
  *   Lumières pilotées ensuite par l'estimation de lumière WebXR.
  */
 export function addLighting(scene) {
-  const ambient = new THREE.AmbientLight(0xffffff, 0.32);
-  const hemisphere = new THREE.HemisphereLight(0x9fb6d8, 0x3a2a1c, 0.55);
+  // Soirée : peu de lumière d'ambiance, ce sont les lampes chaudes qui sculptent la salle.
+  const ambient = new THREE.AmbientLight(0xffe2c4, 0.1);
+  const hemisphere = new THREE.HemisphereLight(0x5d6f8f, 0x2a1a10, 0.22);
   scene.add(ambient, hemisphere);
 
   // Lumière froide de la baie (X négatif) : source principale et ombres portées. La carte
   // couvre désormais la terrasse (z jusqu'à 16) : 26 m de côté et 60 m de portée.
-  const daylight = new THREE.DirectionalLight(0xbdd2ec, 1.15);
+  // Clair de lune bleuté par la baie : contrepoint froid aux lampes, et ombres portées.
+  const daylight = new THREE.DirectionalLight(0x9fb4dc, 0.45);
   daylight.position.set(-18, 11, 8);
   daylight.target.position.set(0, 0, 3);
   daylight.castShadow = true;
@@ -61,10 +65,12 @@ export function addLighting(scene) {
   // Lampes chaudes : [x, y, z, intensité, portée]. Posées à 0,4–0,8 m du plafond pour éviter
   // la tache blanche qu'une lampe collée à la dalle produisait au-dessus des tables.
   [
-    [-8.5, 2.5, -1.0, 7, 11],
-    [-2.5, 2.5, -5.0, 7, 11],
-    [8.0, 2.5, 2.0, 7, 11],
-    [0.0, 4.6, 2.4, 12, 15],
+    [-8.5, 2.5, -1.0, 9, 10],
+    [-2.5, 2.5, -5.0, 9, 10],
+    [8.0, 2.5, 2.0, 9, 10],
+    [0.0, 4.6, 2.4, 14, 14],
+    [-4.0, 2.3, 2.6, 8, 8],
+    [4.5, 2.3, 3.2, 8, 8],
     [-6.5, 5.6, -3.6, 7, 11],
     [1.5, 5.6, -3.6, 7, 11],
     [8.0, 5.6, -3.2, 6, 10],

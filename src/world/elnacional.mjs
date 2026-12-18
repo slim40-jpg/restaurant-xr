@@ -9,24 +9,18 @@
 import * as THREE from 'three/webgpu';
 
 import { addHangingWheels, addMaturationCase } from './elnacional-decor.mjs';
-import { PALETTE } from './layout.mjs';
+import { MATERIALS as LX } from './materials.mjs';
 
 /** Matériaux partagés par tous les éléments. */
 const MAT = {
-  marble: new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.26, metalness: 0.08 }),
-  wood: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_DARK, roughness: 0.6 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.5, metalness: 0.5 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.34, metalness: 0.85 }),
-  leather: new THREE.MeshStandardMaterial({ color: 0x6b2c2a, roughness: 0.72 }),
-  cream: new THREE.MeshStandardMaterial({ color: PALETTE.CREAM, roughness: 0.85 }),
+  marble: LX.nero,
+  wood: LX.walnutFluted,
+  iron: LX.bronze,
+  brass: LX.brass,
+  leather: LX.leatherOxblood,
+  cream: LX.plasterIvory,
   ice: new THREE.MeshStandardMaterial({ color: 0xdff0f5, roughness: 0.3, transparent: true, opacity: 0.9 }),
-  glass: new THREE.MeshStandardMaterial({
-    color: 0xa8c4cf,
-    roughness: 0.08,
-    metalness: 0.2,
-    transparent: true,
-    opacity: 0.28,
-  }),
+  glass: LX.clearGlass,
   bottleGreen: new THREE.MeshStandardMaterial({ color: 0x2f4a2a, roughness: 0.25, metalness: 0.2 }),
   bottleAmber: new THREE.MeshStandardMaterial({ color: 0x7a4a1e, roughness: 0.25, metalness: 0.2 }),
   oyster: new THREE.MeshStandardMaterial({ color: 0x9aa0a2, roughness: 0.7 }),

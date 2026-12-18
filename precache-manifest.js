@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '0b40e05aaf11',
+  version: '4eae3cf64b84',
   files: [
     './',
     './index.html',
@@ -18,6 +18,7 @@ self.RXR_PRECACHE = {
     './src/core/renderer.mjs',
     './src/core/scene.mjs',
     './src/core/supabase-client.mjs',
+    './src/core/viewport.mjs',
     './src/interaction/auth.mjs',
     './src/interaction/controls.mjs',
     './src/interaction/first-person.mjs',
@@ -38,6 +39,7 @@ self.RXR_PRECACHE = {
     './src/net/table-states.mjs',
     './src/render/effects.mjs',
     './src/render/flames.mjs',
+    './src/render/look.mjs',
     './src/render/particles.mjs',
     './src/render/wgsl-library.mjs',
     './src/ui/admin-panel.mjs',
@@ -67,6 +69,9 @@ self.RXR_PRECACHE = {
     './src/world/furniture.mjs',
     './src/world/garden.mjs',
     './src/world/layout.mjs',
+    './src/world/luminaires.mjs',
+    './src/world/luxe-textures.mjs',
+    './src/world/materials.mjs',
     './src/world/people/agent.mjs',
     './src/world/people/appearance.mjs',
     './src/world/people/body-parts.mjs',
@@ -88,7 +93,6 @@ self.RXR_PRECACHE = {
     './src/world/seat-layout.mjs',
     './src/world/table-colors.mjs',
     './src/world/tableware.mjs',
-    './src/world/textures.mjs',
     './src/world/vestibule.mjs',
     './src/world/walkable.mjs',
     './src/xr/ar-hint.mjs',

@@ -9,17 +9,18 @@
 import * as THREE from 'three/webgpu';
 
 import { addClock, addPlant, makeBoard } from './decor-details.mjs';
-import { PALETTE, ROOM_LAYOUT } from './layout.mjs';
+import { ROOM_LAYOUT } from './layout.mjs';
+import { MATERIALS as LX } from './materials.mjs';
 
 const HALF_W = ROOM_LAYOUT.WIDTH / 2;
 const HALF_D = ROOM_LAYOUT.DEPTH / 2;
 
 /** Matériaux partagés. */
 const MAT = {
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.32, metalness: 0.88 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.5, metalness: 0.5 }),
-  wood: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_DARK, roughness: 0.6 }),
-  glow: new THREE.MeshBasicMaterial({ color: 0xffe6bf }),
+  brass: LX.brass,
+  iron: LX.bronze,
+  wood: LX.walnut,
+  glow: LX.filament,
 };
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);

@@ -1,6 +1,6 @@
 /**
  * @file    src/world/furniture.mjs
- * @brief   Mobilier contemporain : tables terrazzo à chant laiton, chaises coque et piètement acier.
+ * @brief   Mobilier luxe : tables en marbre à chant laiton sur pied tulipe, fauteuils-tonneaux en velours.
  * @author  Slim Selmi — Développement 3D / WebXR
  * @date    2026-11-17
  * @role    Construit chaque table à partir d'une entrée du plan et attache les données de sélection.
@@ -9,26 +9,48 @@
 import * as THREE from 'three';
 
 import { STATUS_COLORS, TABLE_STATUS } from '../config/constants.mjs';
-import { PALETTE } from './layout.mjs';
+import { MATERIALS } from './materials.mjs';
 import { ringChairs, sideChairs } from './seat-layout.mjs';
 
-/** Matériaux partagés : une instance par matière, jamais par objet. */
+/** Matériaux partagés : ceux de la bibliothèque du décor (materials.mjs). */
 const MAT = {
-  top: new THREE.MeshStandardMaterial({ color: 0xe7e3d8, roughness: 0.32, metalness: 0.04 }),
-  rim: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.3, metalness: 0.9 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0x2b2b2e, roughness: 0.38, metalness: 0.72 }),
-  seat: new THREE.MeshStandardMaterial({ color: 0x6b2c2a, roughness: 0.78 }),
-  shell: new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.42, metalness: 0.55 }),
+  top: MATERIALS.calacatta,
+  rim: MATERIALS.brass,
+  base: MATERIALS.bronze,
+  leg: MATERIALS.brassSatin,
 };
+
+/** Deux tissus de velours alternés d'une table à l'autre, coques visibles des deux côtés. */
+const FABRICS = [MATERIALS.velvetGreen, MATERIALS.velvetRust].map((velvet) => {
+  const shell = velvet.clone();
+  shell.side = THREE.DoubleSide;
+  return { seat: velvet, shell };
+});
+
+/** Arc du dossier : 200° centrés derrière l'assise (−Z ; la chaise regarde +Z). */
+const BACK_ARC = (200 * Math.PI) / 180;
+
+/** Profil tourné du pied tulipe : base évasée, fût fin, collerette sous le plateau. */
+const TULIP = [
+  [0.0, 0.0],
+  [0.27, 0.0],
+  [0.27, 0.015],
+  [0.12, 0.06],
+  [0.045, 0.2],
+  [0.035, 0.45],
+  [0.05, 0.65],
+  [0.13, 0.72],
+  [0.0, 0.72],
+].map(([r, y]) => new THREE.Vector2(r, y));
 
 /** Géométries partagées par tout le mobilier. */
 const GEO = {
-  seat: new THREE.BoxGeometry(0.42, 0.055, 0.42),
-  back: new THREE.BoxGeometry(0.42, 0.3, 0.035),
-  leg: new THREE.CylinderGeometry(0.016, 0.016, 0.44, 8),
-  pedestal: new THREE.CylinderGeometry(0.045, 0.075, 0.7, 18),
-  base: new THREE.CylinderGeometry(0.27, 0.27, 0.022, 24),
-  rim: new THREE.TorusGeometry(1, 0.012, 6, 36),
+  seat: new THREE.CylinderGeometry(0.235, 0.215, 0.09, 28),
+  back: new THREE.CylinderGeometry(0.255, 0.235, 0.32, 28, 1, true, Math.PI - BACK_ARC / 2, BACK_ARC),
+  piping: new THREE.TorusGeometry(0.255, 0.011, 6, 28, BACK_ARC),
+  leg: new THREE.CylinderGeometry(0.009, 0.015, 0.43, 8),
+  tulip: new THREE.LatheGeometry(TULIP, 40),
+  rim: new THREE.TorusGeometry(1, 0.012, 8, 64),
 };
 
 /**
@@ -43,46 +65,39 @@ function roundRadius(capacity) {
 }
 
 /**
- * Crée une chaise contemporaine : coque fine, assise capitonnée, quatre pieds acier.
+ * Crée un fauteuil-tonneau en velours : assise ronde, dossier courbe passepoilé de laiton, pieds
+ * fuselés. Assise à 0,47 m, comme avant : les convives (people/diners.mjs) s'y assoient sans réglage.
+ * @param {number} [fabric=0] Tissu : 0 velours émeraude, 1 velours rouille.
  * @returns {THREE.Group} Chaise positionnée à l'origine, orientée vers +Z.
  */
-export function createChair() {
+export function createChair(fabric = 0) {
+  const { seat: velvet, shell } = FABRICS[fabric % FABRICS.length];
   const chair = new THREE.Group();
   // Repère pour la foule : un convive s'assoit sur chaque chaise marquée (people/diners.mjs).
   chair.userData.isChair = true;
 
-  const seat = new THREE.Mesh(GEO.seat, MAT.shell);
-  seat.position.y = 0.45;
+  const seat = new THREE.Mesh(GEO.seat, velvet);
+  seat.position.y = 0.47;
   seat.castShadow = true;
   chair.add(seat);
 
-  const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.035, 0.38), MAT.seat);
-  cushion.position.y = 0.482;
-  chair.add(cushion);
-
-  // Dossier légèrement incliné : c'est ce qui distingue une coque d'une caisse.
-  const back = new THREE.Mesh(GEO.back, MAT.shell);
-  back.position.set(0, 0.7, -0.19);
-  back.rotation.x = -0.12;
+  const back = new THREE.Mesh(GEO.back, shell);
+  back.position.y = 0.67;
   back.castShadow = true;
   chair.add(back);
 
-  // Montants du dossier, fins, pour lier la coque au piètement.
-  [-0.19, 0.19].forEach((px) => {
-    const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT.steel);
-    riser.position.set(px, 0.58, -0.18);
-    riser.rotation.x = -0.12;
-    chair.add(riser);
-  });
+  // Passepoil de laiton sur l'arête du dossier : TorusGeometry dessine son arc à partir de +X.
+  const piping = new THREE.Mesh(GEO.piping, MAT.rim);
+  piping.rotation.set(Math.PI / 2, 0, Math.PI / 2 - BACK_ARC / 2 + Math.PI);
+  piping.position.y = 0.83;
+  chair.add(piping);
 
-  [
-    [-0.16, -0.16],
-    [0.16, -0.16],
-    [-0.16, 0.16],
-    [0.16, 0.16],
-  ].forEach(([px, pz]) => {
-    const leg = new THREE.Mesh(GEO.leg, MAT.steel);
-    leg.position.set(px, 0.22, pz);
+  [0.25, 0.75, 1.25, 1.75].forEach((turn) => {
+    const a = turn * Math.PI;
+    const leg = new THREE.Mesh(GEO.leg, MAT.leg);
+    leg.position.set(Math.cos(a) * 0.15, 0.215, Math.sin(a) * 0.15);
+    // Légère inclinaison vers l'extérieur : le pied « s'écarte » comme sur un vrai fauteuil.
+    leg.rotation.set(Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12);
     chair.add(leg);
   });
 
@@ -92,7 +107,7 @@ export function createChair() {
 /**
  * Crée une table moderne à partir d'une entrée du plan.
  *
- * Plateau terrazzo de 4 cm à chant laiton, piètement central acier effilé, base discrète.
+ * Plateau de marbre Calacatta à chant laiton, pied tulipe tourné en bronze noirci.
  * Le marqueur d'état et le contrat `userData` sont conservés à l'identique.
  *
  * @param {{ id: string, x: number, z: number, rotation: number, capacity: number,
@@ -115,19 +130,16 @@ export function createTable(entry) {
   group.add(top);
 
   if (isRect) {
-    // Chant laiton sur les deux longs côtés.
+    // Chant laiton sur les deux longs côtés, deux pieds tulipe.
     [-1, 1].forEach((side) => {
       const strip = new THREE.Mesh(new THREE.BoxGeometry(halfLength * 2, 0.012, 0.014), MAT.rim);
       strip.position.set(0, 0.75, side * (halfBreadth - 0.005));
       group.add(strip);
     });
-    [-0.75, 0.75].forEach((px) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.73, 0.05), MAT.steel);
-      leg.position.set(px, 0.365, 0);
-      leg.castShadow = true;
-      group.add(leg);
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, halfBreadth * 2 - 0.08), MAT.steel);
-      foot.position.set(px, 0.01, 0);
+    [-halfLength * 0.62, halfLength * 0.62].forEach((px) => {
+      const foot = new THREE.Mesh(GEO.tulip, MAT.base);
+      foot.position.set(px, 0, 0);
+      foot.castShadow = true;
       group.add(foot);
     });
   } else {
@@ -138,15 +150,11 @@ export function createTable(entry) {
     rim.position.y = 0.75;
     group.add(rim);
 
-    const pedestal = new THREE.Mesh(GEO.pedestal, MAT.steel);
-    pedestal.position.y = 0.36;
-    pedestal.castShadow = true;
-    group.add(pedestal);
-
-    const base = new THREE.Mesh(GEO.base, MAT.steel);
-    base.position.y = 0.011;
-    base.castShadow = true;
-    group.add(base);
+    const foot = new THREE.Mesh(GEO.tulip, MAT.base);
+    foot.scale.setScalar(halfLength >= 0.7 ? 1.25 : 1);
+    foot.scale.y = 1;
+    foot.castShadow = true;
+    group.add(foot);
   }
 
   const color = STATUS_COLORS[status] ?? STATUS_COLORS[TABLE_STATUS.UNAVAILABLE];
@@ -155,8 +163,11 @@ export function createTable(entry) {
   marker.position.y = 0.98;
   group.add(marker);
 
-  if (isRect) sideChairs(group, capacity, halfLength, halfBreadth, createChair);
-  else ringChairs(group, capacity, halfLength + 0.38, createChair);
+  // Le tissu alterne d'une table à l'autre (dérivé de l'identifiant : stable entre les visites).
+  const fabric = Number(String(entry.id).replace(/\D/g, '')) || 0;
+  const chair = () => createChair(fabric);
+  if (isRect) sideChairs(group, capacity, halfLength, halfBreadth, chair);
+  else ringChairs(group, capacity, halfLength + 0.38, chair);
 
   group.position.set(entry.x, 0, entry.z);
   group.rotation.y = entry.rotation;

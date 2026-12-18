@@ -11,23 +11,25 @@ import * as THREE from 'three';
 import { ZONES } from '../config/constants.mjs';
 import { LEVEL_HEIGHT, LEVELS, PALETTE, ROOM_ANCHORS, ROOM_LAYOUT, TABLE_CATALOGUE } from './layout.mjs';
 import { createTableware } from './tableware.mjs';
+import { MATERIALS as LX } from './materials.mjs';
+import { createDomePendant } from './luminaires.mjs';
 
 /** Hauteurs de référence du bâtiment, lues par les suspensions. */
 const { HEIGHT, GROUND_HEIGHT } = ROOM_LAYOUT;
 
 /** Matériaux partagés des accessoires. */
 const MAT = {
-  wood: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD, roughness: 0.6 }),
-  woodDark: new THREE.MeshStandardMaterial({ color: PALETTE.WOOD_DARK, roughness: 0.75 }),
-  wine: new THREE.MeshStandardMaterial({ color: PALETTE.WINE, roughness: 0.85 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.35, metalness: 0.8 }),
-  charcoal: new THREE.MeshStandardMaterial({ color: PALETTE.CHARCOAL, roughness: 0.6 }),
+  wood: LX.walnut,
+  woodDark: LX.walnut,
+  wine: LX.velvetRust,
+  brass: LX.brass,
+  charcoal: LX.bronze,
   plant: new THREE.MeshStandardMaterial({ color: PALETTE.PLANT, roughness: 0.85 }),
   plantDark: new THREE.MeshStandardMaterial({ color: PALETTE.PLANT_DARK, roughness: 0.9 }),
-  terracotta: new THREE.MeshStandardMaterial({ color: 0x8a4b33, roughness: 0.9 }),
-  cream: new THREE.MeshStandardMaterial({ color: PALETTE.CREAM, roughness: 0.9 }),
-  bulb: new THREE.MeshStandardMaterial({ color: 0xffe3b0, emissive: 0xffb85c, emissiveIntensity: 1.4 }),
-  glow: new THREE.MeshBasicMaterial({ color: 0xffcf8a }),
+  terracotta: new THREE.MeshStandardMaterial({ color: 0x3b2418, roughness: 0.6 }),
+  cream: LX.plasterIvory,
+  bulb: LX.opal,
+  glow: LX.filament,
 };
 
 /** Géométries partagées, instanciées par matériau plutôt que dupliquées par objet. */
@@ -38,7 +40,6 @@ const GEO = {
   leaf: new THREE.IcosahedronGeometry(0.34, 0),
   bottle: new THREE.CylinderGeometry(0.05, 0.06, 0.32, 8),
   wire: new THREE.CylinderGeometry(0.012, 0.012, 0.7, 6),
-  shade: new THREE.ConeGeometry(0.3, 0.32, 18, 1, true),
   bulb: new THREE.SphereGeometry(0.07, 8, 8),
 };
 
@@ -127,10 +128,7 @@ function createPendants(parent) {
   TABLE_CATALOGUE.filter((t) => litZones.includes(t.zone)).forEach((t) => {
     const base = LEVEL_HEIGHT[t.level];
     const ceiling = t.level === LEVELS.MEZZANINE || t.z > -1 ? HEIGHT - 0.1 : GROUND_HEIGHT - 0.05;
-    const wire = addMesh(parent, GEO.wire, MAT.brass, t.x, (ceiling + base + 2.44) / 2, t.z);
-    wire.scale.y = (ceiling - base - 2.44) / 0.7;
-    addMesh(parent, GEO.shade, MAT.wine, t.x, base + 2.55, t.z);
-    addMesh(parent, GEO.bulb, MAT.bulb, t.x, base + 2.44, t.z);
+    parent.add(createDomePendant({ x: t.x, y: base + 2.25, z: t.z, ceiling }));
   });
 }
 

@@ -12,6 +12,7 @@ import { STATUS_ELEMENT_ID } from './config/constants.mjs';
 import { registerServiceWorker } from './core/pwa.mjs';
 import { createXRRenderer } from './core/renderer.mjs';
 import { addLighting, createScene } from './core/scene.mjs';
+import { bindViewport } from './core/viewport.mjs';
 import { createOrbitControls, bindControlsToXR } from './interaction/controls.mjs';
 import { createHighlighter } from './interaction/highlight.mjs';
 import { enablePointerSelection } from './interaction/pointer.mjs';
@@ -19,6 +20,7 @@ import { createSelectionService } from './interaction/selection.mjs';
 import { createWalkMode } from './interaction/walk-mode.mjs';
 import { createReservationSync } from './net/reservation-sync.mjs';
 import { forgetGuest, openReservationSession } from './net/session.mjs';
+import { createLook } from './render/look.mjs';
 import { createBackendBadge } from './ui/backend-badge.mjs';
 import { createLogoutButton } from './ui/logout.mjs';
 import { createPreferencesPanel } from './ui/preferences.mjs';
@@ -41,6 +43,7 @@ const renderer = xrRenderer.getRenderer();
 const { scene, camera } = createScene();
 const lights = addLighting(scene);
 camera.position.set(0, 1.95, 6.2);
+const look = createLook({ renderer, scene, camera });
 
 // ========== 2. RESTAURANT ET PANNEAUX ==========
 const { restaurant, tablesGroup } = buildRestaurant();
@@ -147,7 +150,10 @@ const viewToggle = createViewToggle({
 renderer.xr.addEventListener('sessionstart', () => viewToggle.setMode(walkMode.setMode('orbit')));
 
 const badge = createBackendBadge();
-void xrRenderer.init().then((status) => badge.update(renderer, status.reason));
+void xrRenderer.init().then((status) => {
+  badge.update(renderer, status.reason);
+  if (status.supported) void look.init();
+});
 
 registerServiceWorker();
 // Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
@@ -186,15 +192,7 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   xr.update(delta, frame);
   highlighter.update(delta);
   badge.update(renderer);
-  renderer.render(scene, camera);
+  look.render();
 });
 
-function applyViewportSize() {
-  const { width, height } = xrRenderer.resize();
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-
-window.addEventListener('resize', applyViewportSize);
-if (typeof ResizeObserver !== 'undefined') new ResizeObserver(applyViewportSize).observe(container);
-applyViewportSize();
+bindViewport({ xrRenderer, camera, container });

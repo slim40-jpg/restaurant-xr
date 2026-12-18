@@ -8,14 +8,14 @@
 
 import * as THREE from 'three/webgpu';
 
-import { PALETTE } from './layout.mjs';
+import { MATERIALS as LX } from './materials.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
-  plaster: new THREE.MeshStandardMaterial({ color: 0xe3dac8, roughness: 0.94 }),
-  plasterDeep: new THREE.MeshStandardMaterial({ color: 0xd3c8b2, roughness: 0.95 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.34, metalness: 0.85 }),
-  stone: new THREE.MeshStandardMaterial({ color: PALETTE.STONE, roughness: 0.9 }),
+  plaster: LX.plasterIvory,
+  plasterDeep: LX.plasterClay,
+  brass: LX.brass,
+  stone: LX.plasterClay,
 };
 
 /** Nombre de segments d'un quart de cercle : assez pour lire la courbe, assez peu pour le budget. */

@@ -9,8 +9,9 @@
 import * as THREE from 'three/webgpu';
 
 import { addArch, addArchedOpening, addRoundedRoom } from './arcature.mjs';
-import { PALETTE, ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
+import { ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
 import { createVestibule } from './vestibule.mjs';
+import { MATERIALS as LX } from './materials.mjs';
 
 const { WIDTH, DEPTH, HEIGHT } = ROOM_LAYOUT;
 const HALF_W = WIDTH / 2;
@@ -31,20 +32,14 @@ const SPRING = HEIGHT - RISE;
 
 /** Matériaux partagés. */
 const MAT = {
-  plaster: new THREE.MeshStandardMaterial({ color: PALETTE.CREAM, roughness: 0.94 }),
-  vault: new THREE.MeshStandardMaterial({ color: 0xede6d6, roughness: 0.96, side: THREE.DoubleSide }),
-  rib: new THREE.MeshStandardMaterial({ color: 0xd9d0bf, roughness: 0.9 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.55, metalness: 0.45 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.34, metalness: 0.85 }),
-  glass: new THREE.MeshStandardMaterial({
-    color: 0x9fb6c4,
-    roughness: 0.1,
-    metalness: 0.2,
-    transparent: true,
-    opacity: 0.3,
-  }),
-  light: new THREE.MeshBasicMaterial({ color: 0xfff4e0 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x241f1b, roughness: 0.9 }),
+  plaster: LX.plasterIvory,
+  vault: LX.vault,
+  rib: LX.rib,
+  iron: LX.bronze,
+  brass: LX.brass,
+  glass: LX.clearGlass,
+  light: LX.filament,
+  dark: LX.walnut,
 };
 
 /** Géométrie d'arc réutilisée par les quinze travées (axe du cylindre sur Z). */

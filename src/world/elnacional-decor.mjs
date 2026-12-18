@@ -8,24 +8,18 @@
 
 import * as THREE from 'three/webgpu';
 
-import { PALETTE } from './layout.mjs';
+import { createRingChandelier } from './luminaires.mjs';
+import { MATERIALS as LX } from './materials.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
-  iron: new THREE.MeshStandardMaterial({ color: 0x1e1e1c, roughness: 0.5, metalness: 0.5 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.34, metalness: 0.85 }),
-  glass: new THREE.MeshStandardMaterial({
-    color: 0xa8c4cf,
-    roughness: 0.08,
-    metalness: 0.2,
-    transparent: true,
-    opacity: 0.28,
-  }),
+  iron: LX.brass,
+  brass: LX.brass,
+  glass: LX.clearGlass,
   meat: new THREE.MeshStandardMaterial({ color: 0x8a2f2c, roughness: 0.75 }),
 };
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
-const WHEEL = new THREE.TorusGeometry(0.62, 0.05, 6, 18);
 
 /**
  * Ajoute une boîte mise à l'échelle.
@@ -50,7 +44,7 @@ function box(parent, material, w, h, d, x, y, z) {
 }
 
 /**
- * Quatre roues métalliques suspendues, signature de la zone braseria.
+ * Quatre lustres-anneaux suspendus, signature de la zone braseria.
  * @param {THREE.Group} parent Groupe porteur.
  * @param {number} x Abscisse du centre de la zone.
  * @param {number} z Ordonnée du centre de la zone.
@@ -64,12 +58,11 @@ export function addHangingWheels(parent, x, z) {
     [0.4, -1.4, 4.8, 0.6],
   ];
 
+  // Les anciennes roues de fer deviennent des lustres-anneaux de laiton, à des hauteurs étagées.
   wheels.forEach(([dx, dz, y, scale]) => {
-    const wheel = new THREE.Mesh(WHEEL, MAT.iron);
-    wheel.position.set(x + dx, y, z + dz);
-    wheel.scale.setScalar(scale);
-    wheel.castShadow = true;
-    parent.add(wheel);
+    parent.add(
+      createRingChandelier({ x: x + dx, y: y - 0.9, z: z + dz, radius: 0.62 * scale, ceiling: 7.6 })
+    );
   });
 }
 

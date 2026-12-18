@@ -22,8 +22,11 @@ audible est généré par le code de ce dépôt :
 | Ressource | Origine | Fichiers | Licence |
 | --- | --- | --- | --- |
 | Salle El Nacional (nef, voûtes, colonnes, mosaïques, bars, façade, jardin) | Code original | `src/world/*.mjs` | MIT (ce dépôt) |
-| Textures (mosaïque, terrazzo, bois…) | Code original, `CanvasTexture` | `src/world/textures.mjs` | MIT |
-| Tables, chaises, vaisselle, mets | Code original | `src/world/furniture.mjs`, `tableware.mjs` | MIT |
+| Textures (parquet en point de Hongrie, marbres calacatta et nero, cannelures) | Code original, `CanvasTexture` (veines par marche aléatoire à graine fixe) | `src/world/luxe-textures.mjs` | MIT |
+| Matières du décor (laiton, velours à reflet *sheen*, laques, plâtres, verres) | Code original, paramètres PBR | `src/world/materials.mjs` | MIT |
+| Luminaires (suspensions en dôme, lustres en couronne) | Code original (`LatheGeometry`, tores) | `src/world/luminaires.mjs` | MIT |
+| Tables, fauteuils en velours, vaisselle, mets | Code original | `src/world/furniture.mjs`, `tableware.mjs` | MIT |
+| Rendu « soirée » (tone mapping, bloom, environnement) | Code original sur `RenderPipeline`, `BloomNode` et `RoomEnvironment` de three | `src/render/look.mjs` | MIT |
 | **Personnages** : convives, serveurs, barmen, chef, écailler, trancheur, hôtesse, portier, passants | Code original : segments fusionnés, couleurs par sommet, apparence tirée d'une graine | `src/world/people/*.mjs` | MIT |
 | Animations (assis, marche, manger, boire, trinquer, rire, servir…) | Code original : cinématique directe sur 13 articulations | `src/world/people/poses.mjs`, `gestures.mjs` | MIT |
 | Ambiance sonore (brouhaha, tintements) | Synthèse WebAudio originale (bruit filtré, enveloppes) | `src/audio/ambience.mjs` | MIT |
