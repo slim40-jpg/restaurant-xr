@@ -62,3 +62,42 @@ Aucune : l'agent a travaillé seul, sans sous-agent.
 - Assis, le jeton de statut flottant éblouissait la vue. Il est masqué pendant l'essai.
 - Le test des bruitages à 8 kHz produisait des NaN, car un filtre dépassait la fréquence de Nyquist.
   Le test tourne désormais à 22,05 kHz.
+
+---
+
+## 2026-12-18 — Wassim Hajji (correction de la CI)
+
+- **Outil / modèle** : Claude Code, Claude Opus 5.5 (mode agent)
+- **Objectif** : réparer le test e2e « démarre sans erreur et la salle est vivante », rouge en CI
+
+### Prompt (verbatim)
+
+> fix this ci test
+
+Le prompt était accompagné du journal de la CI GitHub Actions, collé tel quel (non recopié ici : il ne
+contient que la sortie de Playwright, des dizaines de `Instance dropped in popErrorScope` et de
+`createBuffer failed, size (…) is too large for the implementation when mappedAtCreation == true`).
+
+### Diagnostic
+
+- Reproduit en local avec le Chromium de Playwright et l'adaptateur SwiftShader (`CI=1`).
+- Les journaux du navigateur montrent que Chromium n'obtient pas d'image partagée pour la surface du
+  canvas, puis abandonne le périphérique GPU quelques secondes plus tard (raison `destroyed`).
+- Three.js r187 ignore cette raison : il continuait à rendre sur un périphérique mort, d'où une erreur
+  par image. L'échec dépendait de la durée du test, d'où une CI tantôt verte, tantôt rouge.
+- Piste écartée : forcer le rendu logiciel complet via ANGLE. Le test passe, mais la suite prend
+  21 minutes et sept parcours dépassent leur délai.
+
+### Correction
+
+- `src/core/device-loss.mjs` : surveille `device.lost`, prévient la boucle, et rend à `popErrorScope()`
+  le comportement de la spécification (résolu à `null` sur un périphérique perdu) ; une vraie erreur
+  sur un périphérique vivant reste visible.
+- `src/main.mjs` : après une perte, la simulation et l'interface continuent, seul le rendu s'arrête.
+  Le badge affiche « WebGPU · périphérique perdu ».
+- `tests/unit/device-loss.test.mjs` : 3 tests sur un faux `GPUDevice`.
+
+### Vérification
+
+- `CI=1 npx playwright test` (SwiftShader, comme la CI) : 13/13. Le test en échec passe sans erreur.
+- `npx playwright test` (Chrome, GPU matériel) : 13/13. `npm run verify` : 63 tests unitaires.

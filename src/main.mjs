@@ -167,6 +167,8 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   life.update(delta, time / 1000);
   xr.update(delta, frame);
   highlighter.update(delta);
+  // Périphérique GPU perdu : la simulation et l'interface continuent, seul le rendu s'arrête.
+  if (xrRenderer.isLost()) return badge.update(renderer, 'device-lost');
   badge.update(renderer);
   look.render();
 });

@@ -17,6 +17,15 @@ import * as THREE from 'three/webgpu';
 function describeState(renderer, reason) {
   const backend = renderer && renderer.backend;
 
+  if (reason === 'device-lost') {
+    return {
+      label: 'WebGPU',
+      detail: 'périphérique perdu',
+      color: '#fbbf24',
+      title: 'Le périphérique GPU a été perdu : le rendu est suspendu, rechargez la page.',
+    };
+  }
+
   // Un backend WebGL2 ne peut plus être un état nominal : c'est un échec de WebGPU.
   if (reason || (backend && backend.isWebGLBackend === true)) {
     return {

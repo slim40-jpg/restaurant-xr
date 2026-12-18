@@ -8,6 +8,7 @@
 
 import * as THREE from 'three/webgpu';
 import { showWebGPUUnavailable } from '../ui/webgpu-gate.mjs';
+import { watchDeviceLoss } from './device-loss.mjs';
 
 /**
  * Type d'ombre retenu. `PCFSoftShadowMap` a été supprimé de Three.js en r185 :
@@ -50,6 +51,7 @@ function describeBackendFailure(backend) {
  * @param {{ container?: HTMLElement }} [options] Conteneur recevant le canvas.
  * @returns {{
  *   getRenderer: () => THREE.WebGPURenderer,
+ *   isLost: () => boolean,
  *   setAnimationLoop: (cb: Function|null) => void,
  *   resize: () => { width: number, height: number },
  *   init: () => Promise<{ supported: boolean, reason: string|null }>
@@ -63,6 +65,8 @@ export function createXRRenderer({ container = document.body } = {}) {
   let initPromise = null;
   /** @type {Function|null} */
   let loopCallback = null;
+  /** @type {string|null} Raison de la perte du périphérique GPU, `null` tant qu'il répond. */
+  let lostReason = null;
 
   const renderer = new THREE.WebGPURenderer({ antialias: true, multiview: true });
 
@@ -131,6 +135,7 @@ export function createXRRenderer({ container = document.body } = {}) {
 
     supported = true;
     renderer.setSize(size.width, size.height, false);
+    watchDeviceLoss(renderer.backend.device, (lost) => (lostReason = lost));
 
     // La boucle a pu être demandée avant la fin de l'initialisation : elle démarre ici.
     if (loopCallback) {
@@ -158,6 +163,7 @@ export function createXRRenderer({ container = document.body } = {}) {
 
   return {
     getRenderer: () => renderer,
+    isLost: () => lostReason !== null,
     setAnimationLoop: (cb) => {
       loopCallback = cb;
 
