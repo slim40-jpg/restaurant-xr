@@ -10,6 +10,7 @@
  */
 
 import { createRequire } from 'node:module';
+import process from 'node:process';
 
 import { expect, test } from '@playwright/test';
 
@@ -17,6 +18,10 @@ const require = createRequire(import.meta.url);
 const APP = '/?demo&debug';
 /** Pendant une session immersive, `requestAnimationFrame` de la fenêtre s'arrête : on sonde à intervalle. */
 const POLL = { polling: 100 };
+
+// En CI (GitHub Actions), aucun GPU : le backend WebGL2 du casque émulé tourne sur le processeur et
+// la page se fige (clic jamais terminé). Ces parcours se lancent en local : `npm run test:e2e`.
+test.skip(Boolean(process.env.CI), 'Casque émulé : exige un GPU, lancé en local uniquement.');
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript({ path: require.resolve('iwer/build/iwer.min.js') });

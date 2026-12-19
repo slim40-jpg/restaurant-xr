@@ -55,7 +55,8 @@ Mettez-le à jour à la fin de chaque séance de travail.
   renderer (affiché par le badge).
 - PWA installable et hors-ligne, CSP stricte, serveur de développement durci.
 - Tests : 87 unitaires, 17 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
-  Actions (qualité, unitaires Node 22/24, e2e).
+  Actions (qualité, unitaires Node 22/24, e2e). Les 3 parcours en casque émulé sont **ignorés en CI**
+  (pas de GPU sur les serveurs GitHub : la page se fige) et se lancent en local avec `npm run test:e2e`.
 
 ---
 
@@ -97,12 +98,19 @@ Objectif : le gérant (rôle `admin`) organise son personnel.
 - Liste d'attente quand une table est prise, demandes particulières (anniversaire, allergies).
 - Mot de passe oublié sur l'écran de connexion.
 
-### 2.4 Soutenance
+### 2.4 Plus tard, si le temps le permet
+
+Des pistes ont été discutées le 19/12 (vue « chef de salle » en 3D pour l'admin, capacité liée à
+l'équipe prévue, lien de partage d'une table, réservation hors-ligne, tests de sécurité automatisés,
+réglage de qualité, autres lieux : théâtre, hôtel, coworking). **Mises de côté** : on termine d'abord
+les points 2.1 et 2.2, puis on y reviendra.
+
+### 2.5 Soutenance
 
 - Démo guidée pour le jury (parcours prêt : trottoir → entrée → créneau → planning → s'asseoir →
   réserver → agenda), avec un réglage de qualité pour les machines lentes.
 
-### 2.5 À vérifier ou à nettoyer
+### 2.6 À vérifier ou à nettoyer
 
 - **XR sur matériel réel** : jamais testé sur un casque (Quest) ni sur un téléphone ARCore. L'AR n'est
   pas testée automatiquement (IWER demande son module `@iwer/sem` pour émuler le hit-test).
