@@ -16,12 +16,7 @@ import {
 import { createMenuList } from './menu-list.mjs';
 
 /** Libellé du bouton de réservation selon l'état courant de la table. */
-const RESERVE_LABELS = Object.freeze({
-  available: 'Réserver cette table',
-  reserved: 'Déjà réservée',
-  occupied: 'Occupée',
-  unavailable: 'Indisponible',
-});
+const RESERVE_LABELS = { available: 'Réserver cette table', reserved: 'Déjà réservée', occupied: 'Occupée' };
 
 let cardCounter = 0;
 
@@ -55,6 +50,7 @@ const STYLE_TEXT = `
   color: #f0dcb4; font: 600 13px system-ui, sans-serif; cursor: pointer; } .tcard-try:hover { background: rgba(176, 140, 87, 0.14); }
 .tcard-reserve { width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: #b08c57;
   color: #1a1206; font: 600 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+.tcard-when { margin: 0; color: #d8bd8f; font-size: 12px; text-align: center; } .tcard-when:empty { display: none; }
 .tcard-reserve:hover:not(:disabled) { background: #c39d63; } .tcard-reserve:disabled {
   background: #2a2a3a; color: #7c7c92; cursor: not-allowed; }
 .tcard-close:focus-visible, .tcard-reserve:focus-visible { outline: 2px solid #e6c88f; outline-offset: 2px; }
@@ -68,13 +64,14 @@ function colorToCss(value) {
 
 /**
  * Crée la fiche d'une table et son panneau latéral.
- * @param {{ container?: HTMLElement, onReserve?: (table: Object) => void,
- *   onClose?: () => void, onTrySeat?: (table: Object) => void }} [options] Conteneur d'accueil, rappel de
- *   réservation, rappel de fermeture (bouton × ou Échap) et essai de la place.
+ * @param {{ container?: HTMLElement, onReserve?: (table: Object) => void, onClose?: () => void,
+ *   onTrySeat?: (table: Object) => void, describeBooking?: (table: Object) => { line: string, blocked?: string } }}
+ *   [options] Conteneur, réservation, fermeture (× ou Échap), essai de la place, et créneau visé (« pour ce
+ *   soir à 20h30 · 2 couverts ») avec, le cas échéant, la raison qui empêche de réserver.
  * @returns {{ element: HTMLElement, open: (table: Object) => void, close: () => void,
  *   isOpen: () => boolean }} Fiche montée et son API.
  */
-export function createTableCard({ container, onReserve, onClose, onTrySeat } = {}) {
+export function createTableCard({ container, onReserve, onClose, onTrySeat, describeBooking } = {}) {
   const host = container || document.body;
   const uid = `tcard-${++cardCounter}`;
   let currentTable = null;
@@ -97,6 +94,7 @@ export function createTableCard({ container, onReserve, onClose, onTrySeat } = {
     </div>
     <footer class="tcard-foot">
       <button class="tcard-try" type="button">🪑 M’asseoir pour voir la vue</button>
+      <p class="tcard-when"></p>
       <button class="tcard-reserve" type="button">Réserver cette table</button>
     </footer>
   `;
@@ -106,6 +104,7 @@ export function createTableCard({ container, onReserve, onClose, onTrySeat } = {
   const facts = element.querySelector('.tcard-facts');
   const reserveButton = element.querySelector('.tcard-reserve');
   const tryButton = element.querySelector('.tcard-try');
+  const when = element.querySelector('.tcard-when');
   element.querySelector('.tcard-body').appendChild(createMenuList());
 
   /** Ajoute une paire terme / valeur aux caractéristiques. */
@@ -136,18 +135,17 @@ export function createTableCard({ container, onReserve, onClose, onTrySeat } = {
       .filter(Boolean);
     appendFact('Caractéristiques', features.length > 0 ? features.join(' · ') : 'Aucune');
 
-    const statusLabel = STATUS_LABELS_FR[table.status] || 'Statut inconnu';
-    const status = document.createElement('span');
-    status.className = 'tcard-status';
-    status.style.color = colorToCss(STATUS_COLORS[table.status]);
-    const dot = document.createElement('span');
-    dot.className = 'tcard-dot';
-    dot.style.background = colorToCss(STATUS_COLORS[table.status]);
-    status.append(dot, document.createTextNode(statusLabel));
+    const color = colorToCss(STATUS_COLORS[table.status]);
+    const status = Object.assign(document.createElement('span'), { className: 'tcard-status' });
+    const dot = Object.assign(document.createElement('span'), { className: 'tcard-dot' });
+    status.style.color = dot.style.background = color;
+    status.append(dot, STATUS_LABELS_FR[table.status] || 'Statut inconnu');
     appendFact('Statut', status);
 
-    reserveButton.disabled = table.status !== TABLE_STATUS.AVAILABLE;
-    reserveButton.textContent = RESERVE_LABELS[table.status] || 'Indisponible';
+    const booking = table.status === TABLE_STATUS.AVAILABLE ? describeBooking?.(table) : null;
+    when.textContent = booking?.line ?? '';
+    reserveButton.disabled = table.status !== TABLE_STATUS.AVAILABLE || Boolean(booking?.blocked);
+    reserveButton.textContent = booking?.blocked || RESERVE_LABELS[table.status] || 'Indisponible';
   }
 
   /** Ferme la fiche et rend le focus à l'élément précédent. */

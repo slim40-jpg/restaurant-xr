@@ -7,8 +7,19 @@
  *          sans réseau, l'application démarre quand même (le client vient d'esm.sh).
  */
 
+import { rowsAt } from './slot-occupancy.mjs';
 import { computeTableStates } from './table-states.mjs';
 import { toBackendId, toCatalogueId } from './table-ids.mjs';
+
+/** Ligne de la base → ligne avec créneau (`date`, `time` au format HH:MM). */
+const withSlot = (row) => ({
+  ...row,
+  date: row.service_date ?? undefined,
+  time: row.service_time?.slice(0, 5),
+});
+/** Créneau d'une ligne, ou rien si elle n'en a pas. */
+const slotOf = (row) =>
+  row?.service_date ? { date: row.service_date, time: row.service_time.slice(0, 5) } : {};
 
 /**
  * Crée le magasin Supabase.
@@ -20,16 +31,18 @@ export function createSupabaseStore(supabase) {
   return {
     mode: 'supabase',
 
-    async fetchStates() {
-      const { data, error } = await supabase
+    async fetchStates(slot) {
+      let query = supabase
         .from('reservations')
-        .select('table_id, status')
+        .select('table_id, status, service_date, service_time')
         .in('status', ['confirmed', 'occupied']);
+      if (slot) query = query.eq('service_date', slot.date);
+      const { data, error } = await query;
       if (error) throw new Error(`Lecture des réservations impossible : ${error.message}`);
-      return computeTableStates(data);
+      return computeTableStates(rowsAt((data ?? []).map(withSlot), slot));
     },
 
-    async reserve(tableId) {
+    async reserve(tableId, { date, time, party } = {}) {
       const backendId = toBackendId(tableId);
       if (backendId === null) return { error: 'Table inconnue.' };
 
@@ -41,30 +54,35 @@ export function createSupabaseStore(supabase) {
 
       // Contrôle défensif côté client ; l'unicité réelle doit être garantie par une
       // contrainte en base (voir docs/BACKEND.md), sinon deux clics simultanés passent.
-      const { data: existing } = await supabase
+      let query = supabase
         .from('reservations')
-        .select('id')
+        .select('service_date, service_time')
         .eq('table_id', backendId)
-        .in('status', ['confirmed', 'occupied'])
-        .maybeSingle();
-      if (existing) return { error: 'Cette table est déjà réservée.' };
+        .in('status', ['confirmed', 'occupied']);
+      if (date) query = query.eq('service_date', date);
+      const { data: existing } = await query;
+      if (rowsAt((existing ?? []).map(withSlot), date ? { date, time } : undefined).length > 0)
+        return { error: 'Cette table est déjà réservée à ce moment-là.' };
 
-      const { error } = await supabase
-        .from('reservations')
-        .insert({ table_id: backendId, user_id: user.id, guest_name: user.email });
-      // 23505 : l'index unique `one_active_reservation_per_table` a refusé un doublon simultané.
-      if (error?.code === '23505')
+      const row = { table_id: backendId, user_id: user.id, guest_name: user.email };
+      if (date) Object.assign(row, { service_date: date, service_time: time, party_size: party });
+      const { error } = await supabase.from('reservations').insert(row);
+      // 23P01 : la contrainte d'exclusion `no_overlapping_booking` a refusé un chevauchement
+      // simultané (23505 : ancien index unique, une seule réservation active par table).
+      if (error?.code === '23P01' || error?.code === '23505')
         return { error: 'Cette table vient d’être réservée par quelqu’un d’autre.' };
       if (error) return { error: 'La réservation a échoué. Réessayez.' };
       return { success: true };
     },
 
-    async cancel(tableId) {
-      const { error } = await supabase
+    async cancel(tableId, slot) {
+      let query = supabase
         .from('reservations')
         .update({ status: 'cancelled' })
         .eq('table_id', toBackendId(tableId))
         .eq('status', 'confirmed');
+      if (slot) query = query.eq('service_date', slot.date).eq('service_time', slot.time);
+      const { error } = await query;
       return error ? { error: error.message } : { success: true };
     },
 
@@ -76,6 +94,7 @@ export function createSupabaseStore(supabase) {
             eventType: payload.eventType,
             tableId: toCatalogueId(payload.new?.table_id ?? payload.old?.table_id),
             status: payload.new?.status,
+            ...slotOf(payload.new ?? payload.old),
           });
         })
         .subscribe();

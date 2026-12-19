@@ -53,6 +53,12 @@ create table public.reservations (
   user_id    uuid references public.profiles(id),
   guest_name text,
   status     text not null default 'confirmed' check (status in ('confirmed', 'occupied', 'cancelled')),
+  -- Créneau (depuis le 19/12/2026) : une réservation tient la table 2 h à partir de l'heure d'arrivée.
+  service_date date not null,
+  service_time time not null,
+  party_size   int  not null check (party_size between 1 and 12),
+  seating      tsrange generated always as
+               (tsrange(service_date + service_time, service_date + service_time + interval '2 hours')) stored,
   created_at timestamptz not null default now()
 );
 ```
@@ -61,16 +67,22 @@ create table public.reservations (
 
 Le client vérifie qu'une table est libre avant d'insérer, mais **ce contrôle ne suffit pas** : deux
 clics simultanés, depuis deux appareils, passent tous les deux. La vraie garantie est un index unique
-partiel. Il n'y a qu'**une réservation active par table** :
+d'exclusion. Une même table peut être réservée au déjeuner et au dîner, mais **deux réservations
+actives d'une même table ne peuvent pas se chevaucher** :
 
 ```sql
-create unique index one_active_reservation_per_table
-  on public.reservations (table_id)
-  where status in ('confirmed', 'occupied');
+create extension if not exists btree_gist;
+
+alter table public.reservations
+  add constraint no_overlapping_booking
+  exclude using gist (table_id with =, seating with &&)
+  where (status in ('confirmed', 'occupied'));
 ```
 
-Le second insert échoue avec le code `23505`. [`supabase-store.mjs`](../src/net/supabase-store.mjs)
-le traduit en « Cette table vient d'être réservée par quelqu'un d'autre ». Le nouvel état n'est
+Le second insert échoue avec le code `23P01` (exclusion), ou `23505` avec l'ancien index unique.
+[`supabase-store.mjs`](../src/net/supabase-store.mjs) traduit les deux en « Cette table vient d'être
+réservée par quelqu'un d'autre ». Les règles du créneau côté client (services, 2 h de table,
+chevauchement) sont dans [`slots.mjs`](../src/net/slots.mjs) et testées sans réseau. Le nouvel état n'est
 appliqué à la salle qu'après la confirmation du magasin ([`reservation-sync.mjs`](../src/net/reservation-sync.mjs)).
 Le perdant ne voit donc jamais un faux succès : il reçoit l'événement temps réel du gagnant, et la
 table passe en « réservée ».

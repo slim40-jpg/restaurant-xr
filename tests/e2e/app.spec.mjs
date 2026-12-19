@@ -170,3 +170,43 @@ test('s’asseoir à une table libre, changer de chaise, réserver depuis la pla
   expect(await page.evaluate(() => window.__rxr.visit.walkMode.isEnabled())).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('choisir son créneau : la salle et la lumière suivent, réserver, agenda, annuler', async ({ page }) => {
+  const errors = await openApp(page);
+  const dates = page.locator('.slot-date option');
+  await page.locator('.slot-date').selectOption(await dates.nth(2).getAttribute('value'));
+  await page.locator('.slot-time').selectOption('12:30');
+  await expect(page.locator('.slot-mood')).toContainText('Déjeuner');
+  await expect.poll(() => page.evaluate(() => window.__rxr.booking.light()), { timeout: 20_000 }).toBe(1);
+
+  await page.locator('.slot-time').selectOption('21:00');
+  await expect(page.locator('.slot-mood')).toContainText('Dîner');
+  await expect.poll(() => page.evaluate(() => window.__rxr.booking.light()), { timeout: 20_000 }).toBe(0);
+
+  const id = await page.evaluate(() => {
+    const table = window.__rxr.tablesGroup.children.find(
+      (t) => t.userData.status === 'available' && t.userData.capacity >= 2
+    );
+    window.__rxr.tableCard.open(table.userData);
+    return table.userData.id;
+  });
+  await expect(page.locator('.tcard-when')).toContainText('à 21h00');
+  await page.locator('.tcard-reserve').click();
+  await expect(page.locator('.bconf')).toBeVisible();
+  await expect(page.locator('.bconf-when')).toContainText(`Table ${id}`);
+  await expect(page.locator('.bconf-when')).toContainText('21h00');
+
+  const download = page.waitForEvent('download');
+  await page.locator('.bconf-ics').click();
+  expect((await download).suggestedFilename()).toBe(`reservation-${id}.ics`);
+
+  await page.locator('.bconf-cancel').click();
+  await expect(page.locator('.bconf')).toBeHidden();
+  await expect(page.locator('.toast').last()).toContainText('annulée');
+  const status = await page.evaluate(
+    (t) => window.__rxr.tablesGroup.children.find((c) => c.userData.id === t).userData.status,
+    id
+  );
+  expect(status).not.toBe('reserved');
+  expect(errors).toEqual([]);
+});

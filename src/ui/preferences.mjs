@@ -62,7 +62,8 @@ const STYLE_TEXT = `
  * Crée le panneau de préférences et son rendu des recommandations.
  * @param {{ container?: HTMLElement, getTables?: () => Array<Object>, onHighlight?: (ids: string[]) => void }} [deps]
  *   Dépendances : conteneur DOM, lecture des tables vivantes et rappel de mise en évidence.
- * @returns {{ element: HTMLElement, refresh: () => void }} Panneau monté et fonction de recalcul.
+ * @returns {{ element: HTMLElement, refresh: () => void, partySize: () => number }} Panneau monté, recalcul
+ *   et nombre de couverts choisi (repris par la réservation).
  */
 export function createPreferencesPanel({ container, getTables, onHighlight } = {}) {
   const host = container || document.body;
@@ -193,5 +194,5 @@ export function createPreferencesPanel({ container, getTables, onHighlight } = {
   refresh();
   initialRender = false;
 
-  return { element, refresh };
+  return { element, refresh, partySize: () => readPrefs().partySize };
 }

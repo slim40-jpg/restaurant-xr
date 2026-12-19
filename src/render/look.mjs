@@ -24,8 +24,9 @@ export const LOOK = Object.freeze({
 /**
  * Installe le rendu.
  * @param {{ renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera }} deps Dépendances.
- * @returns {{ init: () => Promise<void>, render: () => void }} `init` après l'initialisation du renderer,
- *   `render` à la place de `renderer.render(scene, camera)`.
+ * @returns {{ init: () => Promise<void>, render: () => void, setBloom: (strength: number) => void }} `init`
+ *   après l'initialisation du renderer, `render` à la place de `renderer.render(scene, camera)`, et
+ *   l'intensité du halo (forte le soir pour les lampes, faible en plein jour où tout est clair).
  */
 export function createLook({ renderer, scene, camera }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -35,7 +36,8 @@ export function createLook({ renderer, scene, camera }) {
   const scenePass = pass(scene, camera);
   const color = scenePass.getTextureNode('output');
   const { strength, radius, threshold } = LOOK.bloom;
-  pipeline.outputNode = color.add(bloom(color, strength, radius, threshold));
+  const glow = bloom(color, strength, radius, threshold);
+  pipeline.outputNode = color.add(glow);
 
   return {
     async init() {
@@ -45,6 +47,10 @@ export function createLook({ renderer, scene, camera }) {
       scene.environment = target.texture;
       scene.environmentIntensity = LOOK.environmentIntensity;
       pmrem.dispose();
+    },
+
+    setBloom(value) {
+      glow.strength.value = value;
     },
 
     render() {

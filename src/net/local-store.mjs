@@ -7,10 +7,13 @@
  *          et deux onglets ouverts voient les réservations de l'autre en direct (BroadcastChannel).
  */
 
+import { rowsAt } from './slot-occupancy.mjs';
 import { computeTableStates } from './table-states.mjs';
 import { toBackendId, toCatalogueId } from './table-ids.mjs';
 
-export const STORAGE_KEY = 'restaurant-xr:reservations:v1';
+// v2 : chaque réservation porte son créneau (date, heure, couverts). Les lignes v1, sans heure,
+// bloqueraient la table à tous les créneaux : elles ne sont pas reprises.
+export const STORAGE_KEY = 'restaurant-xr:reservations:v2';
 const CHANNEL_NAME = 'restaurant-xr:reservations';
 
 /** Stockage mémoire de repli (navigation privée stricte, tests Node). */
@@ -39,9 +42,10 @@ function defaultStorage() {
  * Crée le magasin local.
  * @param {{ storage?: Storage, channel?: { postMessage: Function, addEventListener?: Function,
  *   close?: Function } | null, now?: () => Date }} [options] Dépendances injectables (tests).
- * @returns {{ mode: 'local', fetchStates: () => Promise<Map<string,string>>,
- *   reserve: (tableId: string, guestName?: string) => Promise<{ success?: true, error?: string }>,
- *   cancel: (tableId: string) => Promise<{ success: true }>,
+ * @returns {{ mode: 'local', fetchStates: (slot?: { date: string, time: string }) => Promise<Map<string,string>>,
+ *   reserve: (tableId: string, booking?: { date?: string, time?: string, party?: number,
+ *     guestName?: string }) => Promise<{ success?: true, error?: string }>,
+ *   cancel: (tableId: string, slot?: { date: string, time: string }) => Promise<{ success: true }>,
  *   subscribe: (cb: Function) => () => void, reset: () => void }} Magasin local.
  */
 export function createLocalStore({ storage = defaultStorage(), channel, now = () => new Date() } = {}) {
@@ -73,34 +77,38 @@ export function createLocalStore({ storage = defaultStorage(), channel, now = ()
   return {
     mode: 'local',
 
-    async fetchStates() {
-      return computeTableStates(read());
+    async fetchStates(slot) {
+      return computeTableStates(rowsAt(read(), slot));
     },
 
-    async reserve(tableId, guestName = 'Invité') {
+    async reserve(tableId, booking = {}) {
       const backendId = toBackendId(tableId);
       if (backendId === null) return { error: 'Table inconnue.' };
+      const { date, time, party, guestName = 'Invité' } = booking;
+      const slot = date ? { date, time } : undefined;
+      const active = (r) => r.status === 'confirmed' || r.status === 'occupied';
       const rows = read();
-      if (
-        rows.some((r) => r.table_id === backendId && (r.status === 'confirmed' || r.status === 'occupied'))
-      ) {
-        return { error: 'Cette table est déjà réservée.' };
+      if (rowsAt(rows, slot).some((r) => r.table_id === backendId && active(r))) {
+        return { error: 'Cette table est déjà réservée à ce moment-là.' };
       }
-      rows.push({
+      const row = {
         table_id: backendId,
         status: 'confirmed',
         guest_name: guestName,
         created_at: now().toISOString(),
-      });
+      };
+      if (slot) Object.assign(row, { date, time, party });
+      rows.push(row);
       write(rows);
-      emit({ eventType: 'INSERT', tableId: toCatalogueId(backendId), status: 'confirmed' }, true);
+      emit({ eventType: 'INSERT', tableId: toCatalogueId(backendId), status: 'confirmed', ...slot }, true);
       return { success: true };
     },
 
-    async cancel(tableId) {
+    async cancel(tableId, slot) {
       const backendId = toBackendId(tableId);
-      write(read().filter((r) => r.table_id !== backendId));
-      emit({ eventType: 'DELETE', tableId, status: 'cancelled' }, true);
+      const hit = (r) => r.table_id === backendId && rowsAt([r], slot).length > 0;
+      write(read().filter((r) => !hit(r)));
+      emit({ eventType: 'DELETE', tableId, status: 'cancelled', ...slot }, true);
       return { success: true };
     },
 

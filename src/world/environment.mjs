@@ -111,12 +111,9 @@ function buildWalls(group) {
   box(group, HALF_W - openRight, 1.1, 0.06, MAT.wood, (openRight + HALF_W) / 2, 0.55, HALF_D - 0.14);
   box(group, WIDTH - 0.4, 0.08, 0.05, MAT.brass, 0, 1.14, HALF_D - 0.15);
 
-  // Mur ouest : boiserie noyer de 2,4 m, crème au-dessus.
-  box(group, 0.08, 2.4, DEPTH - 1.4, MAT.wood, -HALF_W + 0.14, 1.2, 0);
-  const woodTop = new THREE.Mesh(new THREE.PlaneGeometry(DEPTH - 1.4, 5.4), cream);
-  woodTop.rotation.y = Math.PI / 2;
-  woodTop.position.set(-HALF_W + 0.13, 5.1, 0);
-  group.add(woodTop);
+  // Mur ouest = façade vitrée (architecture.mjs) : boiserie noyer jusqu'à l'allège seulement,
+  // pour que les tables « près de la fenêtre » voient vraiment le jour (ou la nuit) dehors.
+  box(group, 0.08, 0.9, DEPTH - 1.4, MAT.wood, -HALF_W + 0.14, 0.45, 0);
 }
 
 /**

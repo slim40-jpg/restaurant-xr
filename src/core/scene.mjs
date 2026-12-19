@@ -34,8 +34,9 @@ export function createScene() {
  * à l'étage et sur la terrasse. La terrasse ne reçoit que deux ponctuelles : les guirlandes
  * du jardin sont émissives, jamais lumineuses, pour tenir le budget de rendu.
  * @param {THREE.Scene} scene Scène à éclairer.
- * @returns {{ ambient: THREE.AmbientLight, hemisphere: THREE.HemisphereLight, daylight: THREE.DirectionalLight }}
- *   Lumières pilotées ensuite par l'estimation de lumière WebXR.
+ * @returns {{ ambient: THREE.AmbientLight, hemisphere: THREE.HemisphereLight, daylight: THREE.DirectionalLight,
+ *   lamps: THREE.PointLight[] }} Lumières pilotées ensuite par l'heure du créneau (render/daylight.mjs)
+ *   et par l'estimation de lumière WebXR.
  */
 export function addLighting(scene) {
   // Soirée : peu de lumière d'ambiance, ce sont les lampes chaudes qui sculptent la salle.
@@ -64,7 +65,7 @@ export function addLighting(scene) {
 
   // Lampes chaudes : [x, y, z, intensité, portée]. Posées à 0,4–0,8 m du plafond pour éviter
   // la tache blanche qu'une lampe collée à la dalle produisait au-dessus des tables.
-  [
+  const lamps = [
     [-8.5, 2.5, -1.0, 9, 10],
     [-2.5, 2.5, -5.0, 9, 10],
     [8.0, 2.5, 2.0, 9, 10],
@@ -76,11 +77,12 @@ export function addLighting(scene) {
     [8.0, 5.6, -3.2, 6, 10],
     [-4.0, 2.4, 11.6, 9, 10],
     [3.4, 2.4, 13.4, 8, 10],
-  ].forEach(([x, y, z, intensity, distance]) => {
+  ].map(([x, y, z, intensity, distance]) => {
     const lamp = new THREE.PointLight(WARM, intensity, distance, 2);
     lamp.position.set(x, y, z);
     scene.add(lamp);
+    return lamp;
   });
 
-  return { ambient, hemisphere, daylight };
+  return { ambient, hemisphere, daylight, lamps };
 }

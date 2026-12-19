@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-70%20unitaires%20%C2%B7%2013%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-81%20unitaires%20%C2%B7%2014%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ---
@@ -54,11 +54,21 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
 
 |                                                              |                                                              |
 | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| ![Devant la porte](docs/img/app-trottoir.png)                | ![Assis à la table T13](docs/img/app-assis.png)              |
+| ![Devant la porte](docs/img/app-trottoir.png)                | ![Assis à une table libre](docs/img/app-assis.png)           |
 | La porte s'ouvre à votre approche, avec sa clochette.        | Assis : bruit estimé, vue, distances à la cuisine, aux WC, au bar. |
 | ![La porte de la cuisine ouverte](docs/img/app-cuisine.png)  | ![La salle](docs/img/app-salle.png)                          |
 | Porte va-et-vient à hublot : la cuisine se voit et s'entend. | Îlots en stade, tabourets capitonnés, vraies plantes.        |
+| ![Samedi midi](docs/img/app-midi.png)                        | ![Samedi soir](docs/img/app-soir.png)                        |
+| Samedi, 13h : jour par la verrière, salle à moitié pleine.   | Samedi, 20h30 : lampes, nuit dehors, salle presque complète. |
 
+- **D'abord : quand venez-vous ?** Le jour (14 prochains jours), l'heure d'arrivée (déjeuner 12h–14h, dîner
+  19h30–22h30) et le nombre de couverts. La salle se recompose **telle qu'elle sera à ce moment-là** : plus
+  pleine un samedi à 21h qu'un mardi midi, avec les convives assis aux tables prises. La **lumière suit
+  l'heure** : soleil et ciel clair par la verrière au déjeuner, lampes et nuit bleutée au dîner. Une
+  réservation tient la table 2 h : la même table se réserve au déjeuner et au dîner, jamais deux fois en
+  même temps. Une table trop petite pour le groupe ne se réserve pas.
+- **Une vraie confirmation.** Récapitulatif (table, jour, heure, couverts), **ajout à l'agenda** (fichier
+  `.ics` lu par Google Agenda, Outlook, Calendrier Apple) et **annulation** immédiate.
 - **Visite à pied uniquement.** Glisser pour regarder, clavier pour marcher, **clic au sol pour s'y rendre**
   (le regard suit la marche). On contourne îlots, tables et plantes ; rien ne se traverse.
 - **Des portes qui vivent.** L'entrée (double vantail, clochette), la cuisine (va-et-vient qui bat deux ou
@@ -192,7 +202,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 13 parcours dans un vrai navigateur
+npm run test:e2e     # Playwright : 14 parcours dans un vrai navigateur
 npm test             # unitaires + e2e
 ```
 
@@ -204,7 +214,9 @@ npm test             # unitaires + e2e
 | [`server-security`](tests/unit/server-security.test.mjs)      | traversée de répertoire, fichiers secrets, en-têtes, XSS, pré-cache cohérent                                     |
 | [`audio-render`](tests/unit/audio-render.test.mjs)            | signal borné et reproductible, dépendances des fonctions WGSL                                                    |
 | [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages, grille musicale    |
-| [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation |
+| [`people-body`](tests/unit/people-body.test.mjs)              | un maillage et 14 os par personne, poids de peau, le coude plie la main et pas la tête, tenues peintes          |
+| [`booking`](tests/unit/booking.test.mjs)                      | services et chevauchement (2 h), salle d'un samedi soir vs un mardi midi, table réservable midi **et** soir, lumière de l'heure, fichier `.ics` |
+| [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :

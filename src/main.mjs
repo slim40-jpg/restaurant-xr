@@ -6,6 +6,7 @@
  * @role    Composition uniquement : aucune logique métier ici, chaque bloc délègue à son module.
  */
 
+import { createBooking } from './app/booking.mjs';
 import { createLivingRestaurant } from './app/living-restaurant.mjs';
 import { createVisit } from './app/visit.mjs';
 import { createXRWiring } from './app/xr-wiring.mjs';
@@ -16,11 +17,8 @@ import { addLighting, createScene } from './core/scene.mjs';
 import { bindViewport } from './core/viewport.mjs';
 import { createHighlighter } from './interaction/highlight.mjs';
 import { createSelectionService } from './interaction/selection.mjs';
-import { createReservationSync } from './net/reservation-sync.mjs';
-import { forgetGuest, openReservationSession } from './net/session.mjs';
 import { createLook } from './render/look.mjs';
 import { createBackendBadge } from './ui/backend-badge.mjs';
-import { createLogoutButton } from './ui/logout.mjs';
 import { createPreferencesPanel } from './ui/preferences.mjs';
 import { createStatusFanout } from './ui/status-fanout.mjs';
 import { createStatusPanel } from './ui/status-panel.mjs';
@@ -61,19 +59,9 @@ const statusPanel = createStatusFanout([
   worldPanel,
 ]);
 
-// ========== 3. RÉSERVATIONS (session ouverte plus bas, sans bloquer le rendu) ==========
-/** @type {ReturnType<typeof createReservationSync>|null} */
-let reservations = null;
-
+// ========== 3. RÉSERVATIONS (créneau, session et confirmation : voir app/booking.mjs) ==========
 /** Réservation commune à l'écran, à l'essai de place, à la VR (gâchette) et à l'AR. */
-async function reserveTable(table) {
-  if (!reservations) return false;
-  const result = await reservations.reserve(table);
-  if (result.success) toast(`Table ${table.id} réservée — à tout à l'heure !`, { tone: 'success' });
-  else toast(result.error, { tone: 'error' });
-  preferences.refresh();
-  return result.success;
-}
+const reserveTable = (table) => booking.reserve(table);
 
 const tableCard = createTableCard({
   container: byId('table-card'),
@@ -81,6 +69,7 @@ const tableCard = createTableCard({
     if (await reserveTable(table)) tableCard.open(table);
   },
   onTrySeat: (table) => visit.trySeat(table),
+  describeBooking: (table) => booking.describeBooking(table),
 });
 
 // ========== 4. ENTRÉES : table, porte ou sol sous le curseur ==========
@@ -126,6 +115,22 @@ const xr = createXRWiring({
   openTable: (table) => tableCard.open(table),
 });
 
+// ========== 5. CRÉNEAU, SALLE DE CE MOMENT-LÀ, SESSION DE RÉSERVATION ==========
+const booking = createBooking({
+  scene,
+  renderer,
+  lights,
+  setBloom: (value) => look.setBloom(value),
+  tablesGroup,
+  panel: byId('panel'),
+  authRoot: byId('auth-root'),
+  preferences,
+  onStatusChange: (id, status) => {
+    life.onStatusChange(id, status);
+    xr.onStatusChange();
+  },
+});
+
 const badge = createBackendBadge();
 void xrRenderer.init().then((status) => {
   badge.update(renderer, status.reason);
@@ -135,23 +140,7 @@ void xrRenderer.init().then((status) => {
 registerServiceWorker();
 // Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
 if (new URLSearchParams(window.location.search).has('debug'))
-  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard };
-
-// ========== 5. SESSION DE RÉSERVATION ==========
-void openReservationSession({ authRoot: byId('auth-root') }).then(async ({ store, user }) => {
-  createLogoutButton(document.body, user, store, () => forgetGuest());
-  reservations = createReservationSync({
-    store,
-    tablesGroup,
-    onStatusChange: (id, status) => {
-      life.onStatusChange(id, status);
-      xr.onStatusChange();
-      preferences.refresh();
-    },
-  });
-  await reservations.start();
-  preferences.refresh();
-});
+  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard, booking };
 
 // ========== 6. BOUCLE DE RENDU ==========
 let lastTime = 0;
@@ -165,6 +154,7 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
 
   life.update(delta, time / 1000);
+  booking.update(delta);
   xr.update(delta, frame);
   highlighter.update(delta);
   // Périphérique GPU perdu : la simulation et l'interface continuent, seul le rendu s'arrête.

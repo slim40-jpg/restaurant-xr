@@ -47,3 +47,26 @@ guidée pour la soutenance.
 - **Tests** : `tests/unit/people-body.test.mjs` (7 tests : un maillage et 14 os par rôle, poids
   normalisés, pose de repos fidèle, coude qui bouge la main et pas la tête, chaussure qui avance
   quand on s'assoit, tenues peintes au bon endroit, sections lissées valides).
+
+### Étape 2 — choisir son créneau et voir sa table à cette heure-là
+
+- **Avant** : une réservation n'avait pas d'heure ; une table réservée l'était pour toujours, et la salle
+  était la même à toute heure.
+- **Après** : on choisit d'abord le jour, l'heure d'arrivée et les couverts. Une réservation tient la
+  table 2 h (`net/slots.mjs`). La salle se recompose pour ce créneau : réservations enregistrées, plus
+  d'autres clients simulés selon la demande du jour et de l'heure (`net/slot-occupancy.mjs`,
+  déterministe, toujours au moins trois tables libres), avec les convives assis aux tables prises. La
+  lumière suit l'heure (`render/daylight.mjs`) : soleil, ciel clair et halo réduit au déjeuner, lampes et
+  nuit au dîner. La fiche dit pour quand on réserve et refuse une table trop petite. Après réservation :
+  récapitulatif, fichier `.ics` pour l'agenda, annulation.
+- **Défaut corrigé au passage** : la façade vitrée ouest était entièrement masquée par la boiserie et un
+  panneau crème ajoutés avec le décor du 18/12 ; les tables « près de la fenêtre » faisaient face à un
+  mur. La boiserie s'arrête maintenant à l'allège (0,9 m) et la verrière se voit.
+- **Corrections pendant la séance** : le sélecteur s'affichait hors du panneau, illisible sur la 3D ; au
+  déjeuner, le soleil direct brûlait le marbre et le halo (bloom) faisait briller chemises et cheveux.
+  Le halo suit maintenant l'heure (fort le soir, presque nul à midi).
+- **Base de données** : `docs/BACKEND.md` documente les colonnes de créneau et une contrainte
+  d'exclusion (`btree_gist`, `23P01`) qui remplace l'index « une réservation active par table ». Elle
+  sera appliquée sur une vraie base à l'étape 4.
+- **Tests** : `tests/unit/booking.test.mjs` (11 tests) et un parcours Playwright (créneau du midi puis
+  du soir, lumière, réservation, téléchargement du `.ics`, annulation).

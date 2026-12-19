@@ -1,25 +1,37 @@
 /**
  * @file    src/net/reservation-sync.mjs
- * @brief   Relie un magasin de réservations aux tables 3D (état initial, temps réel, réservation).
+ * @brief   Relie un magasin de réservations aux tables 3D pour le créneau choisi (état, temps réel,
+ *          réservation, changement de créneau).
  * @author  Wassim Hajji — Logique de réservation / tests
- * @date    2026-12-18
+ * @date    2026-12-19
  * @role    Point unique où le réseau modifie le monde : marqueurs, puis notification des
- *          abonnés (clients assis, panneau de préférences, retour haptique…).
+ *          abonnés (clients assis, panneau de préférences, retour haptique…). Changer de créneau
+ *          recompose la salle : réservations enregistrées, autres clients simulés, tables libres.
  */
 
 import { TABLE_STATUS } from '../config/constants.mjs';
 import { applyTableStatuses, setTableStatus, statusFromEvent } from '../world/table-colors.mjs';
-import { mergeWithCatalogue } from './table-states.mjs';
+import { statusesAt } from './slot-occupancy.mjs';
+import { overlaps } from './slots.mjs';
 
 /**
  * Crée la synchronisation.
- * @param {{ store: object, tablesGroup: import('three').Group,
- *   onStatusChange?: (tableId: string, status: string) => void }} options Magasin, tables et rappel.
- * @returns {{ start: () => Promise<void>, reserve: (table: object) => Promise<{ success?: true, error?: string }>,
- *   stop: () => void }} Contrôleur de synchronisation.
+ * @param {{ store: object, tablesGroup: import('three').Group, slot: { date: string, time: string },
+ *   onStatusChange?: (tableId: string, status: string) => void }} options Magasin, tables, créneau
+ *   initial et rappel.
+ * @returns {{ start: () => Promise<void>, setSlot: (slot: object) => Promise<void>, slot: () => object,
+ *   reserve: (table: object, party?: number) => Promise<{ success?: true, error?: string }>,
+ *   cancel: (table: object) => Promise<{ success?: true, error?: string }>, stop: () => void }}
+ *   Contrôleur de synchronisation.
  */
-export function createReservationSync({ store, tablesGroup, onStatusChange = () => {} }) {
+export function createReservationSync({ store, tablesGroup, slot, onStatusChange = () => {} }) {
   let unsubscribe = null;
+  let current = { ...slot };
+  // Statut d'origine du plan : seule l'indisponibilité (table hors service) survit aux créneaux.
+  const catalogue = tablesGroup.children.map((child) => ({
+    id: child.userData.id,
+    status: child.userData.status,
+  }));
   const findTable = (id) => tablesGroup.children.find((child) => child.userData?.id === id);
 
   const apply = (id, status) => {
@@ -27,27 +39,51 @@ export function createReservationSync({ store, tablesGroup, onStatusChange = () 
     if (table && setTableStatus(table, status)) onStatusChange(id, status);
   };
 
+  /** Recompose la salle pour le créneau courant. */
+  async function refresh() {
+    let booked = new Map();
+    try {
+      booked = await store.fetchStates(current);
+    } catch (error) {
+      console.warn('[net] États distants illisibles, salle simulée seule :', error.message);
+    }
+    const statuses = statusesAt(catalogue, current, booked);
+    applyTableStatuses(tablesGroup, statuses).forEach((id) => onStatusChange(id, statuses.get(id)));
+  }
+
   return {
     async start() {
-      let remote = new Map();
-      try {
-        remote = await store.fetchStates();
-      } catch (error) {
-        console.warn('[net] États distants illisibles, plan d’origine conservé :', error.message);
-      }
-      const catalogue = tablesGroup.children.map((child) => child.userData);
-      const merged = mergeWithCatalogue(catalogue, remote);
-      applyTableStatuses(tablesGroup, merged).forEach((id) => onStatusChange(id, merged.get(id)));
+      await refresh();
       unsubscribe = store.subscribe((event) => {
-        if (event.tableId) apply(event.tableId, statusFromEvent(event));
+        if (!event.tableId) return;
+        // Un évènement d'un autre créneau ne concerne pas la salle affichée.
+        if (event.date && !overlaps({ date: event.date, time: event.time }, current)) return;
+        if (event.eventType === 'DELETE' || event.status === 'cancelled') void refresh();
+        else apply(event.tableId, statusFromEvent(event));
       });
     },
 
-    async reserve(table) {
-      if (table.status !== TABLE_STATUS.AVAILABLE) return { error: 'Cette table n’est pas libre.' };
-      const result = await store.reserve(table.id);
+    async setSlot(slot) {
+      current = { ...slot };
+      await refresh();
+    },
+
+    slot: () => ({ ...current }),
+
+    async reserve(table, party = 2) {
+      if (table.status !== TABLE_STATUS.AVAILABLE)
+        return { error: 'Cette table n’est pas libre à cette heure-là.' };
+      if (Number.isFinite(table.capacity) && table.capacity < party)
+        return { error: `Cette table compte ${table.capacity} places : trop petite pour ${party}.` };
+      const result = await store.reserve(table.id, { ...current, party });
       // Mise à jour optimiste : l'évènement temps réel confirmera (ou ne changera rien).
       if (result.success) apply(table.id, TABLE_STATUS.RESERVED);
+      return result;
+    },
+
+    async cancel(table) {
+      const result = await store.cancel(table.id, current);
+      if (result.success) await refresh();
       return result;
     },
 

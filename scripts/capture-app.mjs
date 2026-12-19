@@ -24,8 +24,14 @@ const VIEWS = {
   ardoise: { pos: [6.75, 1.6, 6.2], target: [5.7, 1.45, 5.3] },
   cuisine: { pos: [3.2, 1.65, -4.6], target: [3.6, 1.3, -8.0], door: 'kitchen' },
   trottoir: { pos: [7.2, 1.65, 12.6], target: [7.0, 1.6, 7.0] },
-  assis: { seat: 'T13' },
+  // Première table libre de deux places au centre de la salle, au créneau choisi.
+  assis: { seat: 'auto' },
+  // Même salle, même créneau du samedi, mais à midi : lumière du jour par la verrière.
+  midi: { pos: [-2.2, 1.6, 6.5], target: [-8, 1.3, -1], slot: '13:00' },
+  soir: { pos: [-2.2, 1.6, 6.5], target: [-8, 1.3, -1] },
 };
+/** Créneau fixe (samedi soir) : les captures ne dépendent pas de l'heure à laquelle on les prend. */
+const SLOT = { date: '2026-12-26', time: '20:30' };
 
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VIEWS);
 const server = createAppServer({ log: false }).listen(PORT);
@@ -33,24 +39,33 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsa
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (error) => console.log('[pageerror]', error.message));
 
-await page.goto(`http://localhost:${PORT}/?demo&debug`);
+await page.goto(`http://localhost:${PORT}/?demo&debug&slot=${SLOT.date}T${SLOT.time}`);
 await page.locator('.welcome-silent').click();
 await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0, null, { timeout: 60_000 });
 await page.waitForTimeout(6000); // serveurs en route, vapeur montée
 for (const name of names) {
   const view = VIEWS[name];
   if (!view) continue;
+  await page.evaluate(
+    ({ slot, base }) => window.__rxr.booking.setSlot({ date: base.date, time: slot ?? base.time }),
+    { slot: view.slot, base: SLOT }
+  );
   await page.evaluate(({ pos, target, seat, door }) => {
     const { visit, life } = window.__rxr;
     visit.seatPreview.leave();
-    if (seat) visit.seatPreview.enter(seat);
+    const free = (t) => t.userData.status === 'available' && t.userData.capacity === 2;
+    const auto = () =>
+      window.__rxr.tablesGroup.children
+        .filter(free)
+        .sort((a, b) => a.position.length() - b.position.length())[0].userData.id;
+    if (seat) visit.seatPreview.enter(seat === 'auto' ? auto() : seat);
     else visit.walkMode.lookFrom(pos, target);
     if (door)
       life.doors.toggle(
         life.doors.meshes.find((m) => m.userData.doorPivot.userData.door.id === door).userData.doorPivot
       );
   }, view);
-  await page.waitForTimeout(view.seat || view.door ? 2600 : 1500);
+  await page.waitForTimeout(view.seat || view.door || view.slot ? 2600 : 1500);
   await page.screenshot({ path: `${OUT}/app-${name}.png` });
   console.log(
     `${OUT}/app-${name}.png`,

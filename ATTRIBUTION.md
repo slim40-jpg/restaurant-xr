@@ -33,6 +33,7 @@ audible est généré par le code de ce dépôt :
 | Bruitages du lieu (hotte, plancha, casseroles, percolateur, shaker, chasse d'eau, sèche-mains, rue, portes, clochette) | Synthèse originale : bruit filtré, partiels inharmoniques, enveloppes | `src/audio/sfx.mjs`, `sfx-street.mjs`, `venue-sounds.mjs` | MIT |
 | Musique de fond (trio jazz génératif) | Composition et synthèse originales en direct (FM, triangle filtré, bruit) ; grille II-V-I, aucune mélodie existante reprise | `src/audio/music.mjs` | MIT |
 | Formes arrondies (îlots en stade, repose-pied, arêtes adoucies) | Code original ; `RoundedBoxGeometry` des exemples three.js | `src/world/shapes.mjs`, `bar-pieces.mjs` | MIT |
+| Réservation par créneau (services, 2 h de table, salle simulée selon la demande, lumière de l'heure, fichier d'agenda) | Code original ; format iCalendar (RFC 5545, norme ouverte) | `src/net/slots.mjs`, `slot-occupancy.mjs`, `src/render/daylight.mjs`, `src/ui/slot-picker.mjs`, `booking-confirmation.mjs`, `src/app/booking.mjs` | MIT |
 | Plantes (figuier lyre, olivier, buis), pots tournés | Code original : feuilles modelées et instanciées, graine fixe | `src/world/plants.mjs` | MIT |
 | Portes de service, cuisine et couloir des WC, auvent, lanternes | Code original (carrelage dessiné en canvas) | `src/world/service-doors.mjs`, `back-rooms.mjs`, `facade-details.mjs` | MIT |
 | Shaders WGSL (bruit, flamme, vapeur) | Code original | `src/render/wgsl-library.mjs` | MIT |
@@ -96,7 +97,7 @@ L'usage d'assistants est déclaré ci-dessous. Chaque séance est consignée **m
 | W1 (nov. 2026) | assistant de code (non consigné à l'époque) | squelette de scène, raycasting, documentation | recette manuelle, `npm run verify` | — |
 | 12 → 17/11/2026 | OpenCode, `deepseek-v4.1-flash` | salle, préférences, marche, WebGPU, PWA, AR | `check:layout`, assertions, en-têtes | [2026-11-12-to-17.md](docs/prompts/2026-11-12-to-17.md) |
 | 18/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | sécurité (secret retiré, serveur durci, XSS), couche réseau, salle vivante (personnages, A*, son), WGSL et compute, XR dans la boucle (haptique, téléportation, body-tracking, couches, ancres, plans, profondeur, lumière), PWA générée, 49 tests unitaires + 10 e2e, CI, documentation | `npm run verify`, `npm run test:e2e`, captures de l'application réelle relues image par image | [2026-12-18-w4-w6-salle-vivante-xr-ci.md](docs/prompts/2026-12-18-w4-w6-salle-vivante-xr-ci.md) |
-| 19/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | personnages en corps continus (skinning, visage, tenues) | `npm run verify`, `npm run test:e2e` (local et mode CI), captures relues image par image, mesures de rendu | [2026-12-19-parcours-client.md](docs/prompts/2026-12-19-parcours-client.md) |
+| 19/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | personnages en corps continus (skinning, visage, tenues), réservation par créneau (salle et lumière de l’heure, agenda, annulation) | `npm run verify`, `npm run test:e2e` (local et mode CI), captures relues image par image, mesures de rendu | [2026-12-19-parcours-client.md](docs/prompts/2026-12-19-parcours-client.md) |
 
 **Limite déclarée.** Les fonctionnalités XR ont été vérifiées avec des objets WebXR simulés et dans
 Chrome. Elles **n'ont pas encore été validées sur casque ni sur téléphone AR** à la date de ce
