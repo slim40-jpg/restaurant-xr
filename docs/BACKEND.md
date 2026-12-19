@@ -3,7 +3,7 @@
 | Champ | Valeur |
 | --- | --- |
 | Responsable | Wassim Hajji (réservation / tests) |
-| Dernière mise à jour | 2026-12-18 |
+| Dernière mise à jour | 2026-12-19 |
 | Code | [`src/net/`](../src/net/) · [`src/core/supabase-client.mjs`](../src/core/supabase-client.mjs) |
 
 ## 1. Deux magasins, un seul contrat
@@ -30,7 +30,23 @@ Les identifiants sont convertis à un seul endroit, [`table-ids.mjs`](../src/net
 plan utilise `T04` et la base utilise l'entier `4`. Avant cette conversion, aucune réservation
 Supabase ne colorait jamais une table.
 
-## 2. Schéma
+## 2. Mise en place (projet Supabase neuf)
+
+Tout le schéma tient dans un seul script :
+[`supabase/migrations/20261219000000_restaurant_xr.sql`](../supabase/migrations/20261219000000_restaurant_xr.sql).
+
+1. Supabase → **SQL Editor** → coller le script → **Run** (tables, 20 tables du plan, contrainte
+   d'exclusion, RLS, profil créé à l'inscription, temps réel).
+2. **Authentication → Users → Add user** : un compte de démonstration, « Auto Confirm User » coché.
+3. Optionnel, pour le panneau admin : `update public.profiles set role = 'admin' where id = '<uuid>';`
+4. Le client ([`supabase-client.mjs`](../src/core/supabase-client.mjs)) ne contient que l'URL du
+   projet et la clé **publishable**. Aucune clé secrète, aucun mot de passe dans le dépôt.
+
+Le script durcit aussi l'ancien schéma : aucune adresse e-mail n'est plus stockée (la lecture est
+publique pour colorer la salle), une réservation ne peut être créée que « confirmée », à son nom et
+pas dans le passé, et un client ne peut modifier que la colonne `status`, pour annuler.
+
+## 3. Schéma (extrait)
 
 ```sql
 create table public.profiles (
@@ -63,7 +79,7 @@ create table public.reservations (
 );
 ```
 
-## 3. Conflits : l'unicité est garantie par la base
+## 4. Conflits : l'unicité est garantie par la base
 
 Le client vérifie qu'une table est libre avant d'insérer, mais **ce contrôle ne suffit pas** : deux
 clics simultanés, depuis deux appareils, passent tous les deux. La vraie garantie est un index unique
@@ -87,7 +103,7 @@ appliqué à la salle qu'après la confirmation du magasin ([`reservation-sync.m
 Le perdant ne voit donc jamais un faux succès : il reçoit l'événement temps réel du gagnant, et la
 table passe en « réservée ».
 
-## 4. Sécurité (Row Level Security)
+## 5. Sécurité (Row Level Security)
 
 ```sql
 alter table public.reservations enable row level security;
@@ -117,7 +133,7 @@ La clé embarquée dans [`supabase-client.mjs`](../src/core/supabase-client.mjs)
 protègent les données. Aucune clé `service_role` et aucun mot de passe de base ne doit apparaître
 dans le dépôt : le `.gitignore` bloque `secret*`, `.env*`, `*.pem` et `*.key`.
 
-## 5. Temps réel
+## 6. Temps réel
 
 ```sql
 alter publication supabase_realtime add table public.reservations;
@@ -128,7 +144,7 @@ tablée s'installe (ou le chevalet *RESERVADO* apparaît) et l'ardoise d'accueil
 rechargement. En mode invité, la même chose se produit entre les onglets du navigateur ; c'est
 vérifié par [`tests/e2e/app.spec.mjs`](../tests/e2e/app.spec.mjs).
 
-## 6. Suite de la feuille de route
+## 7. Suite de la feuille de route
 
 Voir [PLANNING.md](PLANNING.md), section « Feuille de route multi-utilisateur » :
 1. présence des autres visiteurs (avatars) ;

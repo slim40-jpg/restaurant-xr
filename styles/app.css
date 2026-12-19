@@ -187,6 +187,22 @@ body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.auth-panel .auth-link {
+  background: none;
+  border: 0;
+  padding: 2px;
+  color: #d8bd8f;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.auth-panel input[hidden],
+.auth-panel button[hidden] {
+  display: none;
+}
+#auth-error[data-tone='info'] {
+  color: #86efac;
+}
 .auth-sep {
   display: flex;
   align-items: center;

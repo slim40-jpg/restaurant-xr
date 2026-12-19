@@ -70,3 +70,46 @@ guidée pour la soutenance.
   sera appliquée sur une vraie base à l'étape 4.
 - **Tests** : `tests/unit/booking.test.mjs` (11 tests) et un parcours Playwright (créneau du midi puis
   du soir, lumière, réservation, téléchargement du `.ics`, annulation).
+
+### Étape 3 — XR (arrêtée à la demande)
+
+- Correctifs trouvés en testant dans un casque Meta Quest 3 émulé (IWER) : backend WebGL2 choisi pour
+  un casque sans `XRGPUBinding` (jumeaux GLSL des fonctions WGSL), `XRSession.mode` (hors
+  spécification) remplacé par le mode retenu à la demande, apparition VR mesurée depuis la tête, CSP
+  `connect-src blob:` pour les modèles de manettes. Aucun test sur casque réel.
+
+## Prompt 3 — arrêt de la VR
+
+> if you are trying to add the VR i am not oblige it to use it so let's passe it .
+
+## Prompt 4 — compétence Supabase
+
+> install this npx skills add supabase/server so it can help you
+
+## Prompt 5 — nouveau projet Supabase
+
+> (URL du projet et clé publishable, reprises dans `src/core/supabase-client.mjs`.)
+
+## Prompt 6 — question sur le compte de démonstration
+
+> first what is this 2. Create a demo account. Go to Authentication → Users → Add user and tick "Auto Confirm User". Use a throwaway password, not one of your real ones, because you'll send it to me in the next step.
+> is it in the webite , becuase i test it is like no registration there , and if it is in another place where to do iit . and when i do the step 3 i have nothing in the profiles tables is it ok ?
+
+## Prompt 7 — inscription et planning des tables
+
+> add create an account then i will do the test by my self also in the reservation can you make the form better like it show if there is some reservation and a different time , , so many people can reserve it but it for a duration of time and i another person take it after he finish . and improve the experience
+
+### Étape 4 — base Supabase, inscription, planning de chaque table
+
+- **Base** : `supabase/migrations/20261219000000_restaurant_xr.sql`, relançable : tables, plan des
+  20 tables, créneaux, contrainte d'exclusion (`23P01`), RLS, profil créé à l'inscription (avec le
+  nom saisi), temps réel. Durcissements : plus aucun e-mail stocké (lecture publique), insertion
+  seulement « confirmée », à son nom, pas dans le passé ; un client ne modifie que `status` pour annuler.
+- **Inscription** : « Créer un compte » sur l'écran d'accueil (nom facultatif, e-mail, mot de passe de
+  8 caractères minimum confirmé), confirmation par e-mail gérée, erreurs Supabase traduites.
+- **Planning** : la fiche d'une table montre sa journée (libre, réservée par un autre, à vous, clients
+  sur place, passée) et les plages « réservée de … à …, libre ensuite » ; une table prise propose sa
+  prochaine heure libre. En mode invité, chaque onglet joue un client distinct.
+- **Tests** : `tests/unit/table-day.test.mjs` (6 tests) ; parcours e2e « table occupée → heure libre
+  suivante → réservation → « Votre réservation » ».
+

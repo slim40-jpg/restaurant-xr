@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-81%20unitaires%20%C2%B7%2014%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-87%20unitaires%20%C2%B7%2017%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ---
@@ -31,7 +31,8 @@ npm run dev            # http://localhost:8000/?demo
 
 - **`?demo`** : mode invité. Les réservations sont gardées dans le navigateur et synchronisées entre
   les onglets. Aucun compte ni réseau n'est nécessaire.
-- Sans `?demo`, l'application propose la connexion Supabase (voir [docs/BACKEND.md](docs/BACKEND.md)).
+- Sans `?demo`, l'application propose la **connexion ou la création d'un compte** Supabase (voir
+  [docs/BACKEND.md](docs/BACKEND.md) : un seul script SQL à exécuter).
 - Navigateur requis : **Chrome / Edge récent avec WebGPU** (vérifier `chrome://gpu`). Pour la VR : Meta Quest Browser. Pour l'AR :
   Chrome Android avec ARCore. Pour tester l'XR sur PC : extension *Immersive Web Emulator*.
 
@@ -67,6 +68,10 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
   l'heure** : soleil et ciel clair par la verrière au déjeuner, lampes et nuit bleutée au dîner. Une
   réservation tient la table 2 h : la même table se réserve au déjeuner et au dîner, jamais deux fois en
   même temps. Une table trop petite pour le groupe ne se réserve pas.
+- **Le planning de chaque table.** La fiche montre la journée de la table, heure par heure : libre
+  (vert, cliquable), réservée par un autre client (rouge), **votre** réservation (or), clients sur place
+  (gris). « Réservée de 19h30 à 21h30 · libre ensuite dès 21h30 » : le client suivant la prend dès la fin.
+  Une table prise à l'heure choisie propose directement sa **prochaine heure libre**.
 - **Une vraie confirmation.** Récapitulatif (table, jour, heure, couverts), **ajout à l'agenda** (fichier
   `.ics` lu par Google Agenda, Outlook, Calendrier Apple) et **annulation** immédiate.
 - **Visite à pied uniquement.** Glisser pour regarder, clavier pour marcher, **clic au sol pour s'y rendre**
@@ -202,7 +207,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 14 parcours dans un vrai navigateur
+npm run test:e2e     # Playwright : 17 parcours dans un vrai navigateur (dont 3 en casque émulé)
 npm test             # unitaires + e2e
 ```
 
@@ -216,6 +221,8 @@ npm test             # unitaires + e2e
 | [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages, grille musicale    |
 | [`people-body`](tests/unit/people-body.test.mjs)              | un maillage et 14 os par personne, poids de peau, le coude plie la main et pas la tête, tenues peintes          |
 | [`booking`](tests/unit/booking.test.mjs)                      | services et chevauchement (2 h), salle d'un samedi soir vs un mardi midi, table réservable midi **et** soir, lumière de l'heure, fichier `.ics` |
+| [`table-day`](tests/unit/table-day.test.mjs)                  | une réservation tient 2 h, la suivante dès la fin, « à moi » vs un autre client, heures passées, inscription |
+| [`e2e/xr`](tests/e2e/xr.spec.mjs)                             | casque Meta Quest 3 émulé (IWER) : backend WebGL2 choisi, session VR, gâchette sur une table → réservation       |
 | [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 

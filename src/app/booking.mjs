@@ -12,7 +12,8 @@
 import { TABLE_STATUS } from '../config/constants.mjs';
 import { createReservationSync } from '../net/reservation-sync.mjs';
 import { forgetGuest, openReservationSession } from '../net/session.mjs';
-import { defaultSlot, formatSlot, hourOf, serviceOf } from '../net/slots.mjs';
+import { defaultSlot, formatDate, formatSlot, hourOf, serviceOf } from '../net/slots.mjs';
+import { nextFreeTime, planTableDay } from '../net/table-day.mjs';
 import { createDaylight } from '../render/daylight.mjs';
 import { createBookingConfirmation } from '../ui/booking-confirmation.mjs';
 import { createLogoutButton } from '../ui/logout.mjs';
@@ -31,10 +32,10 @@ function slotFromUrl() {
  * Crée le parcours de réservation.
  * @param {{ scene: object, renderer: object, lights: object, setBloom?: (strength: number) => void, tablesGroup: import('three').Group,
  *   panel: HTMLElement, authRoot: HTMLElement, preferences: { refresh: () => void, partySize: () => number },
- *   onStatusChange: (id: string, status: string) => void }} deps Scène, lumières, tables, panneau
+ *   onStatusChange: (id: string, status: string) => void, onPlanChange?: () => void }} deps Scène, lumières, tables, panneau
  *   d'accueil du sélecteur, racine d'authentification, préférences et rappel de changement de table.
  * @returns {{ reserve: (table: object) => Promise<boolean>, describeBooking: (table: object) => object,
- *   setSlot: (slot: object) => Promise<void>, slot: () => object, light: () => number,
+ *   planDay: (table: object) => Promise<object|null>, setSlot: (slot: object) => Promise<void>, slot: () => object, light: () => number,
  *   update: (dt: number) => void }} Parcours.
  */
 export function createBooking({
@@ -47,6 +48,7 @@ export function createBooking({
   authRoot,
   preferences,
   onStatusChange,
+  onPlanChange = () => {},
 }) {
   let slot = slotFromUrl() ?? defaultSlot(new Date());
   /** @type {ReturnType<typeof createReservationSync>|null} */
@@ -105,6 +107,7 @@ export function createBooking({
         onStatusChange(id, status);
         preferences.refresh();
       },
+      onAnyChange: () => onPlanChange(),
     });
     await sync.start();
     preferences.refresh();
@@ -132,6 +135,19 @@ export function createBooking({
       const party = preferences.partySize();
       const line = `Pour ${formatSlot(slot)} · ${party} couverts`;
       return table.capacity < party ? { line, blocked: `Trop petite pour ${party}` } : { line };
+    },
+
+    /** Planning du jour de la table, pour sa fiche (heures libres, réservées, prochaine heure libre). */
+    async planDay(table) {
+      if (!sync) return null;
+      const { date, time } = slot;
+      const services = planTableDay({
+        tableId: table.id,
+        catalogue: sync.catalogue(),
+        date,
+        rows: await sync.fetchDay(date),
+      });
+      return { dateLabel: formatDate(date), current: time, services, next: nextFreeTime(services, time) };
     },
 
     setSlot,

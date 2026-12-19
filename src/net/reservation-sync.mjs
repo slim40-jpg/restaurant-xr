@@ -24,7 +24,13 @@ import { overlaps } from './slots.mjs';
  *   cancel: (table: object) => Promise<{ success?: true, error?: string }>, stop: () => void }}
  *   Contrôleur de synchronisation.
  */
-export function createReservationSync({ store, tablesGroup, slot, onStatusChange = () => {} }) {
+export function createReservationSync({
+  store,
+  tablesGroup,
+  slot,
+  onStatusChange = () => {},
+  onAnyChange = () => {},
+}) {
   let unsubscribe = null;
   let current = { ...slot };
   // Statut d'origine du plan : seule l'indisponibilité (table hors service) survit aux créneaux.
@@ -56,6 +62,7 @@ export function createReservationSync({ store, tablesGroup, slot, onStatusChange
       await refresh();
       unsubscribe = store.subscribe((event) => {
         if (!event.tableId) return;
+        onAnyChange(event); // le planning d'une table change, même hors du créneau affiché
         // Un évènement d'un autre créneau ne concerne pas la salle affichée.
         if (event.date && !overlaps({ date: event.date, time: event.time }, current)) return;
         if (event.eventType === 'DELETE' || event.status === 'cancelled') void refresh();
@@ -69,6 +76,19 @@ export function createReservationSync({ store, tablesGroup, slot, onStatusChange
     },
 
     slot: () => ({ ...current }),
+
+    /** Plan d'origine (identifiant et statut hors service), pour les clients simulés. */
+    catalogue: () => catalogue.map((t) => ({ ...t })),
+
+    /** Réservations actives d'une date (vide si le magasin ne sait pas les lister). */
+    async fetchDay(date) {
+      try {
+        return (await store.fetchDay?.(date)) ?? [];
+      } catch (error) {
+        console.warn('[net] Planning illisible :', error.message);
+        return [];
+      }
+    },
 
     async reserve(table, party = 2) {
       if (table.status !== TABLE_STATUS.AVAILABLE)

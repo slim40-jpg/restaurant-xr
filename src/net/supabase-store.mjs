@@ -64,7 +64,8 @@ export function createSupabaseStore(supabase) {
       if (rowsAt((existing ?? []).map(withSlot), date ? { date, time } : undefined).length > 0)
         return { error: 'Cette table est déjà réservée à ce moment-là.' };
 
-      const row = { table_id: backendId, user_id: user.id, guest_name: user.email };
+      // Aucun e-mail en base : la lecture des réservations est publique (colorer la salle).
+      const row = { table_id: backendId, user_id: user.id };
       if (date) Object.assign(row, { service_date: date, service_time: time, party_size: party });
       const { error } = await supabase.from('reservations').insert(row);
       // 23P01 : la contrainte d'exclusion `no_overlapping_booking` a refusé un chevauchement
@@ -73,6 +74,25 @@ export function createSupabaseStore(supabase) {
         return { error: 'Cette table vient d’être réservée par quelqu’un d’autre.' };
       if (error) return { error: 'La réservation a échoué. Réessayez.' };
       return { success: true };
+    },
+
+    /** Réservations actives d'une date ; `mine` compare l'auteur au compte connecté (aucun e-mail lu). */
+    async fetchDay(date) {
+      const [{ data, error }, { data: who }] = await Promise.all([
+        supabase
+          .from('reservations')
+          .select('table_id, service_time, party_size, user_id')
+          .eq('service_date', date)
+          .in('status', ['confirmed', 'occupied']),
+        supabase.auth.getUser(),
+      ]);
+      if (error) throw new Error(`Lecture du planning impossible : ${error.message}`);
+      return (data ?? []).map((r) => ({
+        tableId: toCatalogueId(r.table_id),
+        time: r.service_time.slice(0, 5),
+        party: r.party_size,
+        mine: Boolean(who?.user) && r.user_id === who.user.id,
+      }));
     },
 
     async cancel(tableId, slot) {

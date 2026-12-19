@@ -100,13 +100,33 @@ test('une réservation apparaît dans un autre onglet sans recharger', async ({ 
     .toBe('reserved');
 });
 
-test('une table occupée ne peut pas être réservée', async ({ page }) => {
-  await openApp(page);
-  await page.evaluate(() => {
+test('table occupée : son planning propose l’heure libre suivante, puis la réservation', async ({ page }) => {
+  const errors = await openApp(page);
+  const id = await page.evaluate(() => {
     const table = window.__rxr.tablesGroup.children.find((t) => t.userData.status === 'occupied');
     window.__rxr.tableCard.open(table.userData);
+    return table.userData.id;
   });
-  await expect(page.locator('.tcard-reserve')).toBeDisabled();
+  await expect(page.locator('.tday')).toBeVisible();
+  const reserve = page.locator('.tcard-reserve');
+  await expect(reserve).toContainText('Libre à');
+  const time = (await reserve.textContent())
+    .match(/(\d{2})h(\d{2})/)
+    .slice(1)
+    .join(':');
+  await reserve.click(); // pas de réservation : la salle passe à l'heure libre
+  await expect(page.locator('.slot-time')).toHaveValue(time);
+  await expect(reserve).toHaveText('Réserver cette table');
+  await reserve.click();
+  await expect(page.locator('.toast', { hasText: `Table ${id} réservée` })).toBeVisible();
+  await page.locator('.bconf-close').click();
+  await page.evaluate((tableId) => {
+    const table = window.__rxr.tablesGroup.children.find((t) => t.userData.id === tableId);
+    window.__rxr.tableCard.open(table.userData);
+  }, id);
+  await expect(page.locator('.tday-ranges')).toContainText('Votre réservation');
+  await expect(reserve).toContainText('Votre réservation');
+  expect(errors).toEqual([]);
 });
 
 test('le point d’accroche de test n’existe pas sans ?debug', async ({ page }) => {

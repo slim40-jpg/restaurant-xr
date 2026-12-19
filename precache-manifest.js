@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '1e4fe2e44c13',
+  version: '753364b0928a',
   files: [
     './',
     './index.html',
@@ -47,6 +47,7 @@ self.RXR_PRECACHE = {
     './src/net/slot-occupancy.mjs',
     './src/net/slots.mjs',
     './src/net/supabase-store.mjs',
+    './src/net/table-day.mjs',
     './src/net/table-ids.mjs',
     './src/net/table-states.mjs',
     './src/render/daylight.mjs',
@@ -72,7 +73,9 @@ self.RXR_PRECACHE = {
     './src/ui/status-fanout.mjs',
     './src/ui/status-panel-3d.mjs',
     './src/ui/status-panel.mjs',
+    './src/ui/table-card-style.mjs',
     './src/ui/table-card.mjs',
+    './src/ui/table-day-view.mjs',
     './src/ui/toast.mjs',
     './src/ui/webgpu-gate.mjs',
     './src/ui/welcome.mjs',

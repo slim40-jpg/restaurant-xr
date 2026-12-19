@@ -16,6 +16,18 @@ import { toBackendId, toCatalogueId } from './table-ids.mjs';
 export const STORAGE_KEY = 'restaurant-xr:reservations:v2';
 const CHANNEL_NAME = 'restaurant-xr:reservations';
 
+/** Identifiant de l'onglet : chaque onglet joue un client distinct en mode invité. */
+function tabOwner() {
+  try {
+    const key = 'restaurant-xr:owner';
+    const id = globalThis.sessionStorage.getItem(key) ?? `tab-${Math.random().toString(36).slice(2, 10)}`;
+    globalThis.sessionStorage.setItem(key, id);
+    return id;
+  } catch {
+    return 'tab-local';
+  }
+}
+
 /** Stockage mémoire de repli (navigation privée stricte, tests Node). */
 function memoryStorage() {
   const data = new Map();
@@ -48,7 +60,12 @@ function defaultStorage() {
  *   cancel: (tableId: string, slot?: { date: string, time: string }) => Promise<{ success: true }>,
  *   subscribe: (cb: Function) => () => void, reset: () => void }} Magasin local.
  */
-export function createLocalStore({ storage = defaultStorage(), channel, now = () => new Date() } = {}) {
+export function createLocalStore({
+  storage = defaultStorage(),
+  channel,
+  now = () => new Date(),
+  owner = tabOwner(),
+} = {}) {
   const listeners = new Set();
   const bus =
     channel !== undefined
@@ -95,6 +112,7 @@ export function createLocalStore({ storage = defaultStorage(), channel, now = ()
         table_id: backendId,
         status: 'confirmed',
         guest_name: guestName,
+        owner,
         created_at: now().toISOString(),
       };
       if (slot) Object.assign(row, { date, time, party });
@@ -104,9 +122,23 @@ export function createLocalStore({ storage = defaultStorage(), channel, now = ()
       return { success: true };
     },
 
+    /** Réservations actives d'une date ; `mine` = faites depuis cet onglet (les autres onglets jouent les autres clients). */
+    async fetchDay(date) {
+      return read()
+        .filter((r) => r.date === date && (r.status === 'confirmed' || r.status === 'occupied'))
+        .map((r) => ({
+          tableId: toCatalogueId(r.table_id),
+          time: r.time,
+          party: r.party,
+          mine: r.owner === owner,
+        }));
+    },
+
     async cancel(tableId, slot) {
       const backendId = toBackendId(tableId);
-      const hit = (r) => r.table_id === backendId && rowsAt([r], slot).length > 0;
+      // On n'annule que ses propres réservations (celles d'un autre onglet restent).
+      const hit = (r) =>
+        r.table_id === backendId && rowsAt([r], slot).length > 0 && (!r.owner || r.owner === owner);
       write(read().filter((r) => !hit(r)));
       emit({ eventType: 'DELETE', tableId, status: 'cancelled', ...slot }, true);
       return { success: true };

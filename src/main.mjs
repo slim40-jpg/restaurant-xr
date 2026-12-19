@@ -70,6 +70,13 @@ const tableCard = createTableCard({
   },
   onTrySeat: (table) => visit.trySeat(table),
   describeBooking: (table) => booking.describeBooking(table),
+  planDay: (table) => booking.planDay(table),
+  // Une autre heure de la journée : toute la salle (et la lumière) passe à ce créneau-là.
+  onPickTime: async (table, time) => {
+    await booking.setSlot({ ...booking.slot(), time });
+    const fresh = tablesGroup.children.find((child) => child.userData.id === table.id);
+    if (fresh) tableCard.open(fresh.userData);
+  },
 });
 
 // ========== 4. ENTRÉES : table, porte ou sol sous le curseur ==========
@@ -129,6 +136,7 @@ const booking = createBooking({
     life.onStatusChange(id, status);
     xr.onStatusChange();
   },
+  onPlanChange: () => tableCard.refresh(),
 });
 
 const badge = createBackendBadge();

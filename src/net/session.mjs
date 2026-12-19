@@ -79,7 +79,24 @@ export async function openReservationSession({
       },
       onSignIn: async (email, password) => {
         const { data, error } = await backend.supabase.auth.signInWithPassword({ email, password });
-        if (error) return { error };
+        if (error) return { error: { message: translateAuthError(error) } };
+        authRoot.style.display = 'none';
+        resolveSession(withAccount(backend, data.user));
+        return {};
+      },
+      onSignUp: async ({ name, email, password }) => {
+        const { data, error } = await backend.supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: name ? { full_name: name } : {},
+            // Lien de confirmation : retour sur cette page (à autoriser dans Supabase → Auth → URL).
+            emailRedirectTo: globalThis.location ? location.origin + location.pathname : undefined,
+          },
+        });
+        if (error) return { error: { message: translateAuthError(error) } };
+        // Confirmation par e-mail activée : pas de session tant que le lien n'est pas ouvert.
+        if (!data.session) return { pending: true };
         authRoot.style.display = 'none';
         resolveSession(withAccount(backend, data.user));
         return {};
@@ -99,6 +116,23 @@ function withAccount(backend, user) {
       },
     },
   };
+}
+
+/**
+ * Message Supabase Auth → phrase lisible (les codes changent moins que les messages anglais).
+ * @param {{ code?: string, message?: string, status?: number }} error Erreur Supabase.
+ * @returns {string} Message en français.
+ */
+export function translateAuthError(error) {
+  const known = {
+    invalid_credentials: 'Email ou mot de passe incorrect.',
+    email_not_confirmed: 'Confirmez d’abord votre adresse (lien reçu par e-mail).',
+    user_already_exists: 'Un compte existe déjà avec cet e-mail : connectez-vous.',
+    weak_password: 'Mot de passe trop faible.',
+    over_email_send_rate_limit: 'Trop d’e-mails envoyés : réessayez dans quelques minutes.',
+    signup_disabled: 'Les inscriptions sont fermées sur ce serveur.',
+  };
+  return known[error?.code] ?? error?.message ?? 'Erreur d’authentification.';
 }
 
 /** Oublie le choix « invité » (bouton « Changer de compte »). */
