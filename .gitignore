@@ -43,3 +43,21 @@ secret*
 # Rapports de tests
 test-results/
 playwright-report/
+blob-report/
+playwright/.cache/
+
+# Supabase CLI (fichiers locaux ; seul supabase/migrations/ est versionné)
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
+# Outils d'assistance locaux (compétences, réglages personnels) — propres à chaque poste
+.claude/
+skills-lock.json
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+
+# Fichiers d'éditeur temporaires
+*.swp
+*~
