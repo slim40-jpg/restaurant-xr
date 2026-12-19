@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '37c4f7197512',
+  version: 'ca1f942801cd',
   files: [
     './',
     './index.html',
@@ -86,12 +86,16 @@ self.RXR_PRECACHE = {
     './src/world/materials.mjs',
     './src/world/people/agent.mjs',
     './src/world/people/appearance.mjs',
-    './src/world/people/body-parts.mjs',
+    './src/world/people/body-shape.mjs',
+    './src/world/people/clothing-shape.mjs',
     './src/world/people/crowd.mjs',
     './src/world/people/diners.mjs',
     './src/world/people/gestures.mjs',
+    './src/world/people/head-shape.mjs',
+    './src/world/people/loft.mjs',
     './src/world/people/nav-grid.mjs',
     './src/world/people/nav-obstacles.mjs',
+    './src/world/people/outfit.mjs',
     './src/world/people/path-follower.mjs',
     './src/world/people/person.mjs',
     './src/world/people/poses.mjs',

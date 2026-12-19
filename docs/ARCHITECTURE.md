@@ -100,7 +100,7 @@ geste (clic / gâchette / pincement / toucher AR)
 | Module | Rôle |
 | --- | --- |
 | `rng`, `appearance` | hasard à graine (mulberry32) → peau, coiffure, tenue par rôle |
-| `body-parts`, `person` | personnage articulé : segments fusionnés, un seul matériau à couleurs par sommet |
+| `loft`, `body-shape`, `head-shape`, `clothing-shape`, `outfit`, `person` | corps continu en un `SkinnedMesh` (14 os) : sections elliptiques lissées, poids de peau fondus aux articulations, tenues peintes par sommet, un seul matériau |
 | `poses`, `gestures` | cibles d'articulations (assis, debout, marche, plateau) et gestes (manger, trinquer…) |
 | `nav-obstacles`, `nav-grid` | grille 0,15 m gonflée du rayon d'un agent ; A* avec tas binaire et lissage par ligne de vue |
 | `path-follower`, `agent` | marche le long du chemin, file de tâches `walk / wait+gesture / call` |

@@ -27,8 +27,8 @@ audible est généré par le code de ce dépôt :
 | Luminaires (suspensions en dôme, lustres en couronne) | Code original (`LatheGeometry`, tores) | `src/world/luminaires.mjs` | MIT |
 | Tables, fauteuils en velours, vaisselle, mets | Code original | `src/world/furniture.mjs`, `tableware.mjs` | MIT |
 | Rendu « soirée » (tone mapping, bloom, environnement) | Code original sur `RenderPipeline`, `BloomNode` et `RoomEnvironment` de three | `src/render/look.mjs` | MIT |
-| **Personnages** : convives, serveurs, barmen, chef, écailler, trancheur, hôtesse, portier, passants | Code original : segments fusionnés, couleurs par sommet, apparence tirée d'une graine | `src/world/people/*.mjs` | MIT |
-| Animations (assis, marche, manger, boire, trinquer, rire, servir…) | Code original : cinématique directe sur 13 articulations | `src/world/people/poses.mjs`, `gestures.mjs` | MIT |
+| **Personnages** : convives, serveurs, barmen, chef, écailler, trancheur, hôtesse, portier, passants | Code original : corps continu en `SkinnedMesh` (sections lissées, poids de peau), visage sculpté, tenues peintes par sommet, apparence tirée d'une graine | `src/world/people/*.mjs` | MIT |
+| Animations (assis, marche, manger, boire, trinquer, rire, servir…) | Code original : cinématique directe sur 13 os du squelette | `src/world/people/poses.mjs`, `gestures.mjs` | MIT |
 | Ambiance sonore (brouhaha, tintements) | Synthèse WebAudio originale (bruit filtré, enveloppes) | `src/audio/ambience.mjs` | MIT |
 | Bruitages du lieu (hotte, plancha, casseroles, percolateur, shaker, chasse d'eau, sèche-mains, rue, portes, clochette) | Synthèse originale : bruit filtré, partiels inharmoniques, enveloppes | `src/audio/sfx.mjs`, `sfx-street.mjs`, `venue-sounds.mjs` | MIT |
 | Musique de fond (trio jazz génératif) | Composition et synthèse originales en direct (FM, triangle filtré, bruit) ; grille II-V-I, aucune mélodie existante reprise | `src/audio/music.mjs` | MIT |
@@ -70,7 +70,7 @@ Les versions sont épinglées dans l'import map de `index.html` et dans `package
 | `three/addons/webxr/XRControllerModelFactory.js` | 0.187.0 | modèles officiels des manettes (profils WebXR Input chargés depuis le CDN) | `src/xr/controllers.mjs` |
 | `three/addons/webxr/XRHandModelFactory.js` | 0.187.0 | maillage des mains suivies | `src/xr/controllers.mjs` |
 | `three/addons/controls/OrbitControls.js` | 0.187.0 | mode « Orbite » | `src/interaction/controls.mjs` |
-| `three/addons/utils/BufferGeometryUtils.js` | 0.187.0 | fusion des segments d'un personnage | `src/world/people/body-parts.mjs` |
+| `three/addons/utils/BufferGeometryUtils.js` | 0.187.0 | fusion des pièces du corps d'un personnage | `src/world/people/person.mjs` |
 | `@supabase/supabase-js` (esm.sh) | 2.x | authentification, base, temps réel ; import dynamique | `src/core/supabase-client.mjs` |
 | Outils de développement : ESLint 9, Prettier 3, Playwright 1.66, `globals` | voir `package.json` | qualité et tests, jamais servis au navigateur | — |
 
@@ -96,6 +96,7 @@ L'usage d'assistants est déclaré ci-dessous. Chaque séance est consignée **m
 | W1 (nov. 2026) | assistant de code (non consigné à l'époque) | squelette de scène, raycasting, documentation | recette manuelle, `npm run verify` | — |
 | 12 → 17/11/2026 | OpenCode, `deepseek-v4.1-flash` | salle, préférences, marche, WebGPU, PWA, AR | `check:layout`, assertions, en-têtes | [2026-11-12-to-17.md](docs/prompts/2026-11-12-to-17.md) |
 | 18/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | sécurité (secret retiré, serveur durci, XSS), couche réseau, salle vivante (personnages, A*, son), WGSL et compute, XR dans la boucle (haptique, téléportation, body-tracking, couches, ancres, plans, profondeur, lumière), PWA générée, 49 tests unitaires + 10 e2e, CI, documentation | `npm run verify`, `npm run test:e2e`, captures de l'application réelle relues image par image | [2026-12-18-w4-w6-salle-vivante-xr-ci.md](docs/prompts/2026-12-18-w4-w6-salle-vivante-xr-ci.md) |
+| 19/12/2026 | **Claude Code, Claude Opus 5.5** (mode agent) | personnages en corps continus (skinning, visage, tenues) | `npm run verify`, `npm run test:e2e` (local et mode CI), captures relues image par image, mesures de rendu | [2026-12-19-parcours-client.md](docs/prompts/2026-12-19-parcours-client.md) |
 
 **Limite déclarée.** Les fonctionnalités XR ont été vérifiées avec des objets WebXR simulés et dans
 Chrome. Elles **n'ont pas encore été validées sur casque ni sur téléphone AR** à la date de ce

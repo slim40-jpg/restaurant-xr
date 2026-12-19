@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-63%20unitaires%20%C2%B7%2013%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-70%20unitaires%20%C2%B7%2013%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 ---
@@ -107,9 +107,12 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
 - **Le son est spatialisé.** Chaque tablée a son propre brouhaha, synthétisé (aucun fichier audio). On
   entend aussi les couverts qui tintent. Les sources sont placées en 3D (HRTF) : en marchant, on
   passe d'une conversation à l'autre.
-- **Les personnages sont 100 % procéduraux.** Il y a 7 teintes de peau, 6 coiffures, des uniformes par
-  rôle, et 13 articulations animées par personnage. Le hasard a une graine fixe, donc la salle est la
-  même à chaque visite. Aucun modèle externe n'est utilisé.
+- **Les personnages sont 100 % procéduraux.** Chacun est un seul maillage continu, déformé par un
+  squelette de 14 os (skinning) : les coudes et les genoux plient la peau, sans jointure visible. Le
+  visage a des yeux avec iris et paupières, un nez, des lèvres et des oreilles ; les mains ont un pouce.
+  Les tenues sont peintes sur le corps (gilet en V, cravate, bavette, manteau à boutons de laiton). Il y
+  a 7 teintes de peau, 6 coiffures et des uniformes par rôle. Le hasard a une graine fixe, donc la salle
+  est la même à chaque visite. Aucun modèle externe n'est utilisé.
 
 ---
 
