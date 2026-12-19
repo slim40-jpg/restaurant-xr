@@ -2,7 +2,7 @@
  * @file    src/net/table-day.mjs
  * @brief   Journée d'une table : pour chaque heure d'arrivée, libre, réservée (par vous ou un autre),
  *          occupée par des clients sur place, ou passée.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Logique pure (testée en Node) de la fiche de table : une réservation tient la table 2 h,
  *          la personne suivante peut la prendre dès la fin. Mêmes règles que la salle 3D

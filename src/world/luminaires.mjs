@@ -1,7 +1,7 @@
 /**
  * @file    src/world/luminaires.mjs
  * @brief   Luminaires du décor luxe : suspensions en dôme de laiton et lustres-anneaux à ampoules.
- * @author  Wassim Hajji (assisté par Claude) — Monde 3D
+ * @author  Wassim Hajji — Monde 3D
  * @date    2026-12-18
  * @role    Les luminaires font l'ambiance : coques tournées (LatheGeometry) au profil doux,
  *          diffuseurs opalins et ampoules assez lumineux pour déclencher le halo (render/look.mjs).

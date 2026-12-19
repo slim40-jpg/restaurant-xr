@@ -2,7 +2,7 @@
  * @file    src/world/people/head-shape.mjs
  * @brief   Tête sculptée : crâne, mâchoire, yeux (blanc, iris, paupière), nez, lèvres, oreilles,
  *          chevelures, coiffes et lunettes.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Les cheveux sont une coque qui épouse le crâne : rentrée sous le front et devant les
  *          oreilles, elle dessine une vraie ligne d'implantation. Tout est lié à l'os `head`, sauf

@@ -1,7 +1,7 @@
 /**
  * @file    src/world/plants.mjs
  * @brief   Plantes réalistes : figuier lyre, olivier et boule de buis, en feuilles instanciées.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Remplace les sphères et icosaèdres par de vraies feuilles (nervure pliée, courbure,
  *          teintes variées), posées sur des pots tournés en céramique émaillée ou en laiton.

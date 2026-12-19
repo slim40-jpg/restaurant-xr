@@ -1,7 +1,7 @@
 /**
  * @file    src/ui/seat-hud.mjs
  * @brief   Fiche « Vous êtes assis » : ambiance sonore, distances, vue, conseils, réserver ou se lever.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Rendre explicite ce que le client perçoit depuis la chaise, au moment de décider.
  */

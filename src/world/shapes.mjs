@@ -1,7 +1,7 @@
 /**
  * @file    src/world/shapes.mjs
  * @brief   Formes douces partagées : boîtes à arêtes arrondies, dalles à angles ronds, tubes de laiton.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Supprime l'effet « cube » : aucune arête vive dans le décor, chaque arête accroche la lumière.
  */

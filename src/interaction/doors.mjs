@@ -1,7 +1,7 @@
 /**
  * @file    src/interaction/doors.mjs
  * @brief   Portes vivantes : ouverture à l'approche (client, personnel, passants), clic, va-et-vient.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Anime chaque pivot `userData.door` par un ressort amorti, allume la pièce arrière à
  *          mesure que la porte s'ouvre et signale ouverture / fermeture au son.

@@ -1,7 +1,7 @@
 /**
  * @file    src/audio/sfx-street.mjs
  * @brief   Bruitages du passage : rue du soir, portes qui s'ouvrent, pêne, clochette d'entrée.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Fonctions pures `(sampleRate, …) → Float32Array`, comme sfx.mjs dont elles réutilisent les primitives.
  */

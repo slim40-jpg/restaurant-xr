@@ -1,7 +1,7 @@
 /**
  * @file    src/audio/sfx.mjs
  * @brief   Bruitages synthétisés de la salle : primitives (bruit, filtres, partiels), cuisine, bar, WC.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Fonctions pures `(sampleRate, seed) → Float32Array` : aucun fichier audio, tout est testable.
  */

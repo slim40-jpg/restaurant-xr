@@ -18,6 +18,9 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Tests](https://img.shields.io/badge/tests-87%20unitaires%20%C2%B7%2017%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
+> **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
+> [PROGRESS.md](PROGRESS.md).
+
 ---
 
 ## Démarrer en une minute
@@ -31,8 +34,11 @@ npm run dev            # http://localhost:8000/?demo
 
 - **`?demo`** : mode invité. Les réservations sont gardées dans le navigateur et synchronisées entre
   les onglets. Aucun compte ni réseau n'est nécessaire.
-- Sans `?demo`, l'application propose la **connexion ou la création d'un compte** Supabase (voir
-  [docs/BACKEND.md](docs/BACKEND.md) : un seul script SQL à exécuter).
+- Sans `?demo`, l'application propose la **connexion ou la création d'un compte** Supabase. Le projet
+  Supabase est déjà renseigné dans [`src/core/supabase-client.mjs`](src/core/supabase-client.mjs) (URL et
+  clé *publishable*, faites pour le navigateur). Pour une base neuve : exécuter une fois
+  [`supabase/migrations/20261219000000_restaurant_xr.sql`](supabase/migrations/20261219000000_restaurant_xr.sql)
+  dans le SQL Editor de Supabase. Détails et réglages d'authentification : [docs/BACKEND.md](docs/BACKEND.md).
 - Navigateur requis : **Chrome / Edge récent avec WebGPU** (vérifier `chrome://gpu`). Pour la VR : Meta Quest Browser. Pour l'AR :
   Chrome Android avec ARCore. Pour tester l'XR sur PC : extension *Immersive Web Emulator*.
 
@@ -165,10 +171,14 @@ La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
 ## Rendu WebGPU, WGSL et compute
 
 - **`WebGPURenderer`** (Three.js r187). Le backend est vérifié après l'initialisation, et l'application
-  s'arrête proprement si WebGPU est absent. Le badge en bas à droite affiche le backend actif.
+  s'arrête proprement si WebGPU est absent. Seule exception, choisie et affichée : un casque XR sans
+  liaison WebXR/WebGPU (`XRGPUBinding`, encore expérimentale) démarre le même renderer sur son backend
+  WebGL2, avec les mêmes matériaux TSL ([`core/backend-route.mjs`](src/core/backend-route.mjs)). Le badge
+  en bas à droite affiche le backend actif.
 - **WGSL écrit par l'équipe** : [`render/wgsl-library.mjs`](src/render/wgsl-library.mjs) contient un
   hachage 3D, un bruit de valeur, le vacillement et la couleur des flammes, et la turbulence de la
-  vapeur. Ces fonctions sont branchées dans les graphes TSL via `wgslFn`.
+  vapeur. Ces fonctions sont branchées dans les graphes TSL via `wgslFn` ; leurs jumeaux GLSL
+  ([`render/glsl-library.mjs`](src/render/glsl-library.mjs)) ne servent que sur le backend WebGL2 d'un casque.
 - **Flammes de bougies** ([`render/flames.mjs`](src/render/flames.mjs)) : le matériau des flammes est
   remplacé par un shader de flamme WGSL.
 - **Particules en compute shader** ([`render/particles.mjs`](src/render/particles.mjs)) : la vapeur des
@@ -183,7 +193,7 @@ La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
 ```
 index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
              ├─ app/                    living-restaurant (foule, portes, effets, son), visit (marche, essai de place), xr-wiring
-             ├─ core/                   renderer WebGPU, scène, PWA
+             ├─ core/                   renderer WebGPU (route WebGL2 pour casque), scène, PWA, client Supabase
              ├─ world/                  salle El Nacional, mobilier, plan des 20 tables, zones praticables
              │   └─ people/             personnages, poses et gestes, A*, serveurs, convives, visiteurs
              ├─ render/                 WGSL, flammes, particules compute
@@ -194,6 +204,7 @@ index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
              ├─ interaction/            sélection, marche, portes, essai de place, recommandation
              └─ ui/                     fiche de table, panneaux, toasts, session, HUD d'ambiance
 server.mjs   serveur de dev durci (CSP, liste noire, 405, pas de fuite de chemin)
+supabase/    script SQL de la base (tables, contrainte d'exclusion, RLS, temps réel)
 sw.js        service worker ; precache-manifest.js généré par scripts/build-precache.mjs
 ```
 
@@ -252,6 +263,7 @@ La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) en
 
 | Document                                                     | Contenu                                                    |
 | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| [PROGRESS.md](PROGRESS.md)                                   | **état du projet : fait, à faire, prochaines étapes**      |
 | [technical_specs.md](docs/technical_specs.md)                | exigences, modèle de données, APIs, procédure de recette   |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md)                      | couches, dépendances, flux d'exécution                     |
 | [PLANNING.md](docs/PLANNING.md)                              | jalons, état d'avancement, feuille de route multi-utilisateur |

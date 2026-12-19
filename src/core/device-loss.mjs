@@ -1,7 +1,7 @@
 /**
  * @file    src/core/device-loss.mjs
  * @brief   Perte du périphérique WebGPU : détectée, signalée, et sans cascade d'erreurs.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Three.js r187 ignore la raison `destroyed`, que Chromium donne pourtant quand son
  *          processus GPU disparaît (pilote réinitialisé, SwiftShader en CI…). Sans ce relais,

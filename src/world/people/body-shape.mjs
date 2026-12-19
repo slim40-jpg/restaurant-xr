@@ -1,7 +1,7 @@
 /**
  * @file    src/world/people/body-shape.mjs
  * @brief   Silhouette continue : buste, cou, bras, mains avec pouce, jambes, chaussures, jupe, manteau.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Sections anatomiques (épaule, biceps, coude, mollet, genou…) pour 1,75 m, au repos bras
  *          le long du corps. Les poids fondent chaque pièce entre deux os : le coude plie la peau,

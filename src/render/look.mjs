@@ -1,7 +1,7 @@
 /**
  * @file    src/render/look.mjs
  * @brief   Rendu « luxe moderne » : tonemapping filmique, reflets d'environnement et halo des lumières.
- * @author  Wassim Hajji (assisté par Claude) — Rendu
+ * @author  Wassim Hajji — Rendu
  * @date    2026-12-18
  * @role    Le même décor change de catégorie selon la façon dont la lumière est traitée : ACES pour
  *          des hautes lumières douces, un environnement PMREM pour que laiton, marbre et verre

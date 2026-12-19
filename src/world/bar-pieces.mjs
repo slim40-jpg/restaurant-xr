@@ -1,7 +1,7 @@
 /**
  * @file    src/world/bar-pieces.mjs
  * @brief   Pièces de bar arrondies : îlot en stade (marbre, noyer cannelé, laiton), tabouret capitonné.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Remplace les comptoirs en parallélépipèdes par des volumes à angles ronds, comme en vrai.
  */

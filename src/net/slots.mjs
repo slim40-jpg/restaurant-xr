@@ -1,7 +1,7 @@
 /**
  * @file    src/net/slots.mjs
  * @brief   Créneaux de réservation : services du midi et du soir, durée d'une tablée, demande.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Règles pures (aucun DOM, aucun Three.js) partagées par les magasins, la salle et l'interface.
  *          Une réservation tient la table 2 h : deux créneaux se chevauchent s'ils sont le même jour

@@ -1,7 +1,7 @@
 /**
  * @file    src/world/facade-details.mjs
  * @brief   Détails de façade aux formes courbes : auvent en quart de cylindre festonné, lanternes à potence.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Sortis de facade.mjs : ce sont eux qui cassaient l'effet « boîtes » vu depuis le trottoir.
  */

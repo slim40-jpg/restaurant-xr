@@ -1,7 +1,7 @@
 /**
  * @file    src/render/daylight.mjs
  * @brief   La lumière de l'heure réservée : plein jour au déjeuner, soirée aux lampes au dîner.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Le client voit sa table telle qu'elle sera : soleil par la baie et ciel clair à midi,
  *          lampes chaudes et nuit bleutée le soir. Deux réglages complets, fondus en ~1 s quand le

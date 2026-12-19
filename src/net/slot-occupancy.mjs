@@ -1,7 +1,7 @@
 /**
  * @file    src/net/slot-occupancy.mjs
  * @brief   La salle telle qu'elle sera à un créneau : quelles tables les autres clients occupent.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Simulation déterministe (même créneau → même salle, sur tous les postes) : le nombre de
  *          tables prises suit la demande du créneau, et le choix des tables reste stable d'une demi-

@@ -1,7 +1,7 @@
 /**
  * @file    src/ui/booking-confirmation.mjs
  * @brief   Confirmation de réservation : récapitulatif, ajout à l'agenda (.ics) et annulation.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Fin du parcours : le client repart avec une réservation qu'il peut garder (fichier
  *          iCalendar, lu par Google Agenda, Outlook, Calendrier Apple) ou annuler tout de suite.

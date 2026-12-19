@@ -2,7 +2,7 @@
  * @file    src/app/booking.mjs
  * @brief   Parcours de réservation : créneau choisi, salle et lumière de ce moment-là, réservation,
  *          confirmation (agenda, annulation).
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Composition : le créneau pilote la synchronisation (tables prises, convives assis) et la
  *          lumière (midi ou soir) ; la session (Supabase ou invité) s'ouvre sans bloquer le rendu.

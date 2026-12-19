@@ -1,7 +1,7 @@
 /**
  * @file    tests/unit/table-day.test.mjs
  * @brief   Planning d'une table sur la journée, réservations successives, inscription.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Sans navigateur : une réservation tient la table 2 h, le client suivant la prend dès la fin ;
  *          chaque onglet invité est un client distinct ; le formulaire d'inscription refuse l'invalide.

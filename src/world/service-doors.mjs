@@ -1,7 +1,7 @@
 /**
  * @file    src/world/service-doors.mjs
  * @brief   Portes de la cuisine (va-et-vient à hublot) et des WC : baies, chambranles et vantaux pivotants.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Les portes sont de vrais pivots (`userData.door`) que le contrôleur fait tourner ;
  *          le mur du fond est percé à leurs emplacements pour laisser voir les pièces arrière.

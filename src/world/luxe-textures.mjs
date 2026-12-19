@@ -1,7 +1,7 @@
 /**
  * @file    src/world/luxe-textures.mjs
  * @brief   Textures procédurales du décor luxe : parquet point de Hongrie, marbres veinés, cannelures.
- * @author  Wassim Hajji (assisté par Claude) — Monde 3D
+ * @author  Wassim Hajji — Monde 3D
  * @date    2026-12-18
  * @role    Dessinées une fois en canvas, à graine fixe : aucune image à télécharger, rendu identique
  *          à chaque visite. Sans DOM (tests Node), une texture neutre 1×1 est renvoyée.

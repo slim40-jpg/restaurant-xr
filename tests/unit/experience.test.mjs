@@ -1,7 +1,7 @@
 /**
  * @file    tests/unit/experience.test.mjs
  * @brief   Expérience client : portes vivantes, essai de place, analyse sonore, bruitages et musique.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Vérifie sans navigateur ce que le client perçoit : une porte s'ouvre devant lui et se
  *          referme, une place proche du bar est plus bruyante qu'en terrasse, la musique est juste.

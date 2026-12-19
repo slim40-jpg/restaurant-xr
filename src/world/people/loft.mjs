@@ -1,7 +1,7 @@
 /**
  * @file    src/world/people/loft.mjs
  * @brief   Outils des corps continus : sections elliptiques lissées, poids de peau, couleurs par sommet.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Un corps = un seul SkinnedMesh. Chaque pièce (buste, bras, tête…) est un « loft » de
  *          sections elliptiques interpolées (Catmull-Rom), peinte par sommet (vêtements) et liée

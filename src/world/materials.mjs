@@ -1,7 +1,7 @@
 /**
  * @file    src/world/materials.mjs
  * @brief   Bibliothèque unique des matières du décor « brasserie de luxe, le soir ».
- * @author  Wassim Hajji (assisté par Claude) — Monde 3D
+ * @author  Wassim Hajji — Monde 3D
  * @date    2026-12-18
  * @role    Avant : treize modules recréaient chacun leur laiton, leur fer, leur bois. Désormais une
  *          seule instance par matière, une palette cohérente (noyer, chêne fumé, laque émeraude,

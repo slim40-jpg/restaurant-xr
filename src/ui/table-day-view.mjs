@@ -2,7 +2,7 @@
  * @file    src/ui/table-day-view.mjs
  * @brief   Planning d'une table dans sa fiche : heures libres, réservées (par vous ou un autre),
  *          prises par des clients sur place, et plages « réservée de … à …, libre ensuite ».
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Affichage seul : le planning vient de net/table-day.mjs ; un clic sur une heure libre
  *          est remonté à l'appelant, qui change de créneau.

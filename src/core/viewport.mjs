@@ -1,7 +1,7 @@
 /**
  * @file    src/core/viewport.mjs
  * @brief   Garde le canvas et la caméra à la taille de leur conteneur.
- * @author  Wassim Hajji (assisté par Claude) — Socle
+ * @author  Wassim Hajji — Socle
  * @date    2026-12-18
  * @role    Fenêtre redimensionnée ou conteneur modifié (ResizeObserver) → renderer et projection à jour.
  */

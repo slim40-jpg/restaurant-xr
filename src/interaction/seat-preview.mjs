@@ -1,7 +1,7 @@
 /**
  * @file    src/interaction/seat-preview.mjs
  * @brief   « S'asseoir pour voir » : la caméra rejoint une chaise libre, s'assoit et laisse regarder autour.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Avant de réserver, le client juge sa place les yeux à 1,18 m : vue, lumière, voisins, bruit.
  *          La marche est en pause pendant l'essai et reprend là où le client s'était arrêté.

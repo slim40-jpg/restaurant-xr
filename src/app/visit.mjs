@@ -1,7 +1,7 @@
 /**
  * @file    src/app/visit.mjs
  * @brief   Visite hors casque : marche, essai de place, clics (table, porte, sol) et carte d'accueil.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Regroupe le parcours du client à l'écran pour que `main.mjs` reste du câblage pur.
  */

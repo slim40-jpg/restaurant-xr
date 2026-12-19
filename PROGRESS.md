@@ -1,0 +1,125 @@
+# Avancement du projet — Restaurant XR
+
+| Champ                | Valeur                                                             |
+| -------------------- | ------------------------------------------------------------------ |
+| Dernière mise à jour | 19/12/2026                                                         |
+| Gel du code          | 05/01/2027, 12h59                                                  |
+| Soutenance           | 06/01/2027                                                         |
+| Pour démarrer        | [README.md](README.md) · `npm ci` · `npm run dev` → `http://localhost:8000/?demo` |
+| Avant tout commit    | `npm run verify` (et `npm run test:e2e` si l'interface change)     |
+
+Ce fichier dit **ce qui marche aujourd'hui** et **ce qu'il reste à faire**, dans l'ordre conseillé.
+Mettez-le à jour à la fin de chaque séance de travail.
+
+---
+
+## 1. Ce qui est fait
+
+### Expérience client (écran)
+
+- Visite à pied depuis le trottoir : marche au clavier, clic au sol, portes qui s'ouvrent (entrée,
+  cuisine, WC) ; aucune vue « maquette ».
+- Salle vivante : convives attablés qui mangent et trinquent, serveurs qui circulent (A*), barmen, chef,
+  portier et hôtesse qui saluent, passants dans la rue.
+- Personnages procéduraux : un maillage continu par personne, squelette de 14 os, visage, tenues.
+- Son spatial synthétisé (brouhaha, cuisine, bar, WC, rue) et musique jazz générative.
+- « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
+
+### Réservation
+
+- **Créneau** : jour (14 jours), heure d'arrivée (déjeuner 12h–14h, dîner 19h30–22h30), couverts. La
+  salle et la lumière (jour / soir) se recomposent pour ce moment-là.
+- **Une réservation tient la table 2 h** ; le client suivant peut la prendre dès la fin. Deux
+  réservations qui se chevauchent sont refusées (dans le navigateur **et** par la base).
+- **Planning de chaque table** dans sa fiche : libre (vert, cliquable), réservée par un autre (rouge),
+  à vous (or), clients sur place (gris), passée. Une table prise propose sa prochaine heure libre.
+- Confirmation : récapitulatif, fichier `.ics` pour l'agenda, annulation.
+- Mode invité (`?demo`) sans réseau : chaque onglet joue un client différent.
+
+### Comptes et base de données (Supabase)
+
+- Projet Supabase renseigné dans [`src/core/supabase-client.mjs`](src/core/supabase-client.mjs) (URL et
+  clé *publishable* uniquement).
+- Script unique et relançable :
+  [`supabase/migrations/20261219000000_restaurant_xr.sql`](supabase/migrations/20261219000000_restaurant_xr.sql)
+  (tables, plan des 20 tables, contrainte d'exclusion, RLS, profils, temps réel).
+- Écran d'accueil : invité, connexion, **création de compte**.
+- Sécurité : aucun e-mail stocké dans les réservations, un client ne réserve qu'à son nom et ne peut
+  qu'annuler ses propres réservations. Détails : [docs/BACKEND.md](docs/BACKEND.md).
+
+### Rendu, XR, PWA, qualité
+
+- Three.js r187, `WebGPURenderer`, WGSL écrit à la main, particules en compute shader.
+- XR : VR (manettes, mains, haptique, téléportation, couche WebXR), AR (hit-test, ancres, plans,
+  profondeur, lumière). Sur un casque sans `XRGPUBinding`, le rendu passe sur le backend WebGL2 du même
+  renderer (affiché par le badge).
+- PWA installable et hors-ligne, CSP stricte, serveur de développement durci.
+- Tests : 87 unitaires, 17 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
+  Actions (qualité, unitaires Node 22/24, e2e).
+
+---
+
+## 2. Ce qu'il reste à faire (par priorité)
+
+### 2.1 Design de la salle — à corriger en premier
+
+**Problème constaté** : certaines tables (et leurs chaises) entrent dans les murs, dans le bar ou dans
+d'autres éléments du décor. Ça se voit en visite et pendant l'essai de place.
+
+- Où regarder : [`src/world/layout.mjs`](src/world/layout.mjs) (positions des 20 tables),
+  [`src/world/walkable.mjs`](src/world/walkable.mjs) (zones praticables et obstacles), les fichiers du
+  décor dans [`src/world/`](src/world/) (bar, banquettes, murs, plantes).
+- Contrôle automatique : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) vérifie déjà les
+  distances aux murs ; **l'étendre** pour qu'il vérifie aussi chaise ↔ mur, table ↔ bar, table ↔ banquette
+  et table ↔ plantes, afin que l'erreur ne revienne pas.
+- Après correction : `npm run verify`, puis régénérer les captures (`node scripts/capture-app.mjs`) et
+  vérifier chaque image.
+
+### 2.2 Administration — gestion de l'équipe du restaurant
+
+Objectif : le gérant (rôle `admin`) organise son personnel.
+
+- Planning de travail : horaires du chef, des cuisiniers, des serveurs, des barmen, du portier et de
+  l'hôtesse, par jour et par service (déjeuner / dîner).
+- À prévoir côté base : une table du personnel (nom, rôle) et une table des services travaillés (qui,
+  quel jour, de quelle heure à quelle heure), protégées par la RLS : seul un `admin` écrit, chaque
+  employé lit son propre planning.
+- Point de départ existant : [`src/ui/admin-panel.mjs`](src/ui/admin-panel.mjs) (historique des
+  réservations). **Il n'est pas encore affiché dans l'application**, et sa requête lit encore
+  `guest_name`, qui n'est plus rempli : afficher plutôt `profiles.full_name`.
+- Nommer un admin : `update public.profiles set role = 'admin' where id = '<uuid du compte>';`
+- Idée : relier le planning à la salle 3D (le nombre de serveurs visibles suit l'équipe prévue).
+
+### 2.3 Réservation et expérience utilisateur — optionnel
+
+- Page « Mes réservations » : liste des réservations à venir, annulation, modification d'heure.
+- E-mail de confirmation (Edge Function Supabase) et rappel la veille.
+- Liste d'attente quand une table est prise, demandes particulières (anniversaire, allergies).
+- Mot de passe oublié sur l'écran de connexion.
+
+### 2.4 Soutenance
+
+- Démo guidée pour le jury (parcours prêt : trottoir → entrée → créneau → planning → s'asseoir →
+  réserver → agenda), avec un réglage de qualité pour les machines lentes.
+
+### 2.5 À vérifier ou à nettoyer
+
+- **XR sur matériel réel** : jamais testé sur un casque (Quest) ni sur un téléphone ARCore. L'AR n'est
+  pas testée automatiquement (IWER demande son module `@iwer/sem` pour émuler le hit-test).
+- **Secret** : un ancien `secret.txt` reste dans l'historique Git public ; la clé correspondante doit
+  être révoquée côté Supabase si ce n'est pas déjà fait.
+- `assets/*.glb` : deux modèles inutilisés par le code ; les garder (et les citer dans ATTRIBUTION) ou
+  les retirer.
+- Documents datés à relire : [docs/PLANNING.md](docs/PLANNING.md) et
+  [docs/MIGRATION_R160_R187.md](docs/MIGRATION_R160_R187.md) (qui décrit encore le « WebGPU
+  obligatoire » d'avant la route WebGL2 pour casque).
+- En-têtes `@author` : vérifier que chaque fichier porte le bon auteur.
+
+---
+
+## 3. Règles à respecter (rappel)
+
+- Chaque fichier `src/**/*.mjs` : bloc `@file @author @date @role`, 200 lignes au plus (vérifié en CI).
+- Aucun secret dans le dépôt : seulement l'URL Supabase et la clé *publishable*.
+- Toute aide d'une IA est déclarée dans [ATTRIBUTION.md](ATTRIBUTION.md) et dans le journal
+  [docs/prompts/](docs/prompts/) ([CONTRIBUTING.md](CONTRIBUTING.md) §8).

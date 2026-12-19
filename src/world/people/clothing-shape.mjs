@@ -1,7 +1,7 @@
 /**
  * @file    src/world/people/clothing-shape.mjs
  * @brief   Pièces portées par-dessus le corps : chaussures, jupe trapèze, manteau long, tablier.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Le drapé est lié au bassin en haut et aux cuisses en bas : assis, la jupe et le tablier
  *          suivent les jambes au lieu de les laisser traverser le tissu.

@@ -2,7 +2,7 @@
  * @file    tests/unit/people-body.test.mjs
  * @brief   Corps continus : un maillage par personne, peau bien pondérée, articulations qui plient
  *          la bonne zone, tenues peintes au bon endroit.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Sans navigateur : la déformation est calculée par Three.js (applyBoneTransform) comme
  *          le ferait le GPU, et les tenues sont lues sur les fonctions de peinture.

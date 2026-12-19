@@ -1,7 +1,7 @@
 /**
  * @file    tests/unit/device-loss.test.mjs
  * @brief   Perte du périphérique WebGPU : signalée une fois, popErrorScope conforme à la spécification.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Faux GPUDevice : vérifie que seul un rejet survenu sur un périphérique perdu est neutralisé.
  */

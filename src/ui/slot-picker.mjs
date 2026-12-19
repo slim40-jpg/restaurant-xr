@@ -1,7 +1,7 @@
 /**
  * @file    src/ui/slot-picker.mjs
  * @brief   « Quand venez-vous ? » : jour et heure d'arrivée, et ce que la salle sera à ce moment-là.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Premier choix du parcours : la salle 3D, la lumière et les tables libres suivent le
  *          créneau. Les heures déjà passées aujourd'hui sont grisées.

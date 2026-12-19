@@ -1,7 +1,7 @@
 /**
  * @file    src/interaction/seat-insights.mjs
  * @brief   Ce qu'on vit depuis une place : bruit estimé, distances utiles, vue, lumière, conseils.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Fonctions pures (aucun Three.js) : la fiche « assis à la table » et les tests s'en servent.
  */

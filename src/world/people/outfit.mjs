@@ -1,7 +1,7 @@
 /**
  * @file    src/world/people/outfit.mjs
  * @brief   Tenues peintes sur le corps : col, gilet en V, cravate, bavette, ceinture, manches, barbe.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Fonctions pures (position au repos → couleur sRGB) : une tenue se lit et se teste sans
  *          Three.js. Repère du personnage pour 1,75 m : taille à 1,03 m, épaules à 1,39 m, il regarde +Z.

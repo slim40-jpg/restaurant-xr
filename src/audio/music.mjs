@@ -1,7 +1,7 @@
 /**
  * @file    src/audio/music.mjs
  * @brief   Musique de fond générative : trio jazz feutré (piano électrique, contrebasse, balais, ride).
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Jouée en direct par WebAudio, jamais deux fois identique, sans aucun fichier ni droit
  *          d'auteur. Grille II-V-I en ré mineur / do majeur, croches swinguées à 84 BPM.

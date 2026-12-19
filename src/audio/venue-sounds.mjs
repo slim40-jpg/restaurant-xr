@@ -1,7 +1,7 @@
 /**
  * @file    src/audio/venue-sounds.mjs
  * @brief   Sources sonores fixes du lieu : cuisine, bar, toilettes, rue et portes, en audio spatial HRTF.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Faire entendre au client, depuis sa future place, ce qu'il y a autour : la cuisine
  *          derrière sa porte (étouffée quand elle est fermée), le percolateur, les WC, la rue.

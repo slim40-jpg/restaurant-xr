@@ -2,7 +2,7 @@
  * @file    tests/unit/booking.test.mjs
  * @brief   Parcours de réservation par créneau : règles des services, salle simulée, magasin et
  *          synchronisation par créneau, lumière de l'heure, fichier d'agenda.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-19
  * @role    Sans navigateur : vérifie qu'une même table se réserve à deux services différents mais
  *          pas deux fois au même moment, et que la salle d'un samedi soir est plus pleine qu'un mardi midi.

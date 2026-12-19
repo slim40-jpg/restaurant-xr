@@ -1,7 +1,7 @@
 /**
  * @file    src/world/back-rooms.mjs
  * @brief   Pièces visibles par les portes ouvertes : cuisine en inox carrelée, couloir des WC.
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Une porte qui s'ouvre doit donner sur quelque chose : passe chaude, étagères et
  *          lampes chauffantes côté cuisine ; vasque, miroir et applique côté toilettes.

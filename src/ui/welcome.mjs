@@ -1,7 +1,7 @@
 /**
  * @file    src/ui/welcome.mjs
  * @brief   Carte d'accueil : comment se déplacer, et entrée avec ou sans le son (geste requis par le navigateur).
- * @author  Wassim Hajji (assisté par Claude)
+ * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Le client arrive sur le trottoir, devant la porte : on lui explique la visite en trois gestes.
  */
