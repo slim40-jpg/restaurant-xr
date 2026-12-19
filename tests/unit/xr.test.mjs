@@ -71,10 +71,10 @@ describe('haptique', () => {
 });
 
 describe('descripteurs de session', () => {
-  it('AR : hit-test et webgpu requis, les capteurs du monde réel en option', () => {
+  it('AR : hit-test requis, les capteurs du monde réel en option', () => {
     const root = { id: 'overlay' };
     const init = buildArSessionInit(root);
-    assert.deepEqual(init.requiredFeatures, ['hit-test', 'webgpu']);
+    assert.deepEqual(init.requiredFeatures, ['hit-test']);
     for (const f of ['anchors', 'plane-detection', 'depth-sensing', 'light-estimation', 'dom-overlay']) {
       assert.ok(init.optionalFeatures.includes(f), f);
     }

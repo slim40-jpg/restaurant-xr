@@ -10,7 +10,7 @@
 import * as THREE from 'three/webgpu';
 import { float, floor, hash, mix, positionLocal, positionWorld, sin, time, vec3 } from 'three/tsl';
 
-import { rxrFlameColor, rxrFlameFlicker } from './wgsl-library.mjs';
+import { shaderFlameColor, shaderFlameFlicker } from './shader-library.mjs';
 
 /** Hauteur du cône de flamme de tableware.mjs (centré sur l'origine). */
 const FLAME_HEIGHT = 0.05;
@@ -24,7 +24,7 @@ export function createFlameMaterial() {
   // Graine par bougie : la cellule de 30 cm contenant la flamme (stable, sans attribut dédié).
   const cell = floor(positionWorld.xz.mul(3.3));
   const seed = hash(cell.x.mul(157).add(cell.y.mul(311)).add(4096));
-  const flicker = rxrFlameFlicker(time, seed);
+  const flicker = shaderFlameFlicker(time, seed);
   const v = positionLocal.y.div(FLAME_HEIGHT).add(0.5).clamp(0, 1);
 
   // La pointe ondule plus que la base ; la flamme s'allonge quand elle s'intensifie.
@@ -36,7 +36,7 @@ export function createFlameMaterial() {
     positionLocal.y.mul(flicker.mul(0.5).add(0.6)),
     positionLocal.z.mul(mix(float(1.05), float(0.85), v))
   );
-  material.colorNode = rxrFlameColor(v, flicker);
+  material.colorNode = shaderFlameColor(v, flicker);
   material.name = 'rxr-flame';
   return material;
 }

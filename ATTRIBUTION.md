@@ -74,6 +74,7 @@ Les versions sont épinglées dans l'import map de `index.html` et dans `package
 | `three/addons/utils/BufferGeometryUtils.js` | 0.187.0 | fusion des pièces du corps d'un personnage | `src/world/people/person.mjs` |
 | `@supabase/supabase-js` (esm.sh) | 2.x | authentification, base, temps réel ; import dynamique | `src/core/supabase-client.mjs` |
 | Outils de développement : ESLint 9, Prettier 3, Playwright 1.66, `globals` | voir `package.json` | qualité et tests, jamais servis au navigateur | — |
+| IWER (Immersive Web Emulation Runtime, Meta, licence MIT) | 2.9.2 | casque Meta Quest 3 émulé pour les tests VR, jamais servi au navigateur | `tests/e2e/xr.spec.mjs` |
 
 ## 4. Extraits et techniques adaptés
 

@@ -26,7 +26,7 @@ import {
   vec4,
 } from 'three/tsl';
 
-import { rxrSteamTurbulence } from './wgsl-library.mjs';
+import { shaderSteamTurbulence } from './shader-library.mjs';
 
 /** Nombre maximal d'émetteurs simultanés (taille du tableau uniforme). */
 export const MAX_EMITTERS = 16;
@@ -79,7 +79,7 @@ export function createParticleSystem({
         p.assign(vec4(0, -100, 0, life.max(-1)));
       });
     }).Else(() => {
-      const swirl = rxrSteamTurbulence(p.xyz, time.add(v.w.mul(50)));
+      const swirl = shaderSteamTurbulence(p.xyz, time.add(v.w.mul(50)));
       v.xyz.addAssign(swirl.mul(turbulence).mul(deltaTime));
       v.xyz.mulAssign(float(1).sub(deltaTime.mul(0.6))); // traînée de l'air
       p.xyz.addAssign(v.xyz.mul(deltaTime));

@@ -21,13 +21,16 @@ export const RAY_COLORS = Object.freeze({ idle: 0x7fd3ff, hover: 0xffc66b, telep
  * Crée les entrées XR.
  * @param {THREE.WebGPURenderer} renderer Renderer XR.
  * @param {THREE.Scene} scene Scène (les entrées vivent dans le repère monde).
- * @returns {{ controllers: THREE.Group[], hands: THREE.Group[], rays: THREE.Line[], button: HTMLElement }} Entrées.
+ * @returns {{ controllers: THREE.Group[], hands: THREE.Group[], rays: THREE.Line[], button: HTMLElement,
+ *   sessionInit: XRSessionInit }} Entrées ; `sessionInit` est partagé avec le bouton (voir backend-route).
  */
 export function setupControllers(renderer, scene) {
-  const button = VRButton.createButton(renderer, {
+  // VRButton recopie `optionalFeatures` mais garde la référence de `requiredFeatures`.
+  const sessionInit = {
     requiredFeatures: [...VR_SESSION_INIT.requiredFeatures],
     optionalFeatures: [...VR_SESSION_INIT.optionalFeatures],
-  });
+  };
+  const button = VRButton.createButton(renderer, sessionInit);
   document.body.appendChild(button);
 
   const controllerModels = new XRControllerModelFactory();
@@ -65,5 +68,5 @@ export function setupControllers(renderer, scene) {
     hands.push(hand);
   }
 
-  return { controllers, hands, rays, button };
+  return { controllers, hands, rays, button, sessionInit };
 }

@@ -12,6 +12,7 @@
 import { Vector3 } from 'three/webgpu';
 
 import { TABLE_STATUS } from '../config/constants.mjs';
+import { matchSessionToBackend } from '../core/backend-route.mjs';
 import { toast } from '../ui/toast.mjs';
 import { WALK_COLLIDERS, surfaceHeightAt } from '../world/walkable.mjs';
 import { setupAR } from '../xr/ar.mjs';
@@ -19,6 +20,7 @@ import { createBodyGestures } from '../xr/body-gestures.mjs';
 import { setupControllers } from '../xr/controllers.mjs';
 import { playHaptic } from '../xr/haptics.mjs';
 import { createMenuLayer } from '../xr/menu-layer.mjs';
+import { sessionModeOf, trackSessionModes } from '../xr/session-config.mjs';
 import { createVRInput } from '../xr/vr-input.mjs';
 
 /**
@@ -27,13 +29,16 @@ import { createVRInput } from '../xr/vr-input.mjs';
  *   restaurant: import('three').Object3D, tablesGroup: import('three').Group, life: object,
  *   lights: object, statusPanel: object, worldPanel: object,
  *   reserveTable: (table: object) => Promise<boolean>, openTable: (table: object) => void }} deps Dépendances.
- * @returns {{ update: (dt: number, frame: XRFrame|null) => void, onStatusChange: () => void, ar: object }}
+ * @returns {{ update: (dt: number, frame: XRFrame|null) => void, onStatusChange: () => void, ar: object,
+ *   useBackend: (webgpu: boolean) => void, isAR: () => boolean }}
  *   Boucle XR ; `onStatusChange` remet l'ardoise à jour.
  */
 export function createXRWiring(deps) {
   const { renderer, scene, camera, restaurant, tablesGroup, life, statusPanel } = deps;
   const getTables = () => tablesGroup.children.map((child) => child.userData);
-  const { controllers, hands, rays } = setupControllers(renderer, scene);
+  // Avant les boutons : chaque session garde le mode demandé (absent de XRSession).
+  trackSessionModes(globalThis.navigator?.xr);
+  const { controllers, hands, rays, sessionInit } = setupControllers(renderer, scene);
 
   // En VR la fiche DOM est invisible : survol → panneau 3D, gâchette → réservation directe.
   const vrInput = createVRInput({
@@ -94,6 +99,12 @@ export function createXRWiring(deps) {
   return {
     ar,
     onStatusChange: () => board.refresh(),
+    isAR: () => sessionModeOf(renderer.xr.getSession()) === 'immersive-ar',
+    /** Après `init()` : `webgpu` requis en session seulement si le rendu passe par WebGPU. */
+    useBackend(webgpu) {
+      matchSessionToBackend(sessionInit, webgpu);
+      matchSessionToBackend(ar.sessionInit, webgpu);
+    },
     update(dt, frame) {
       board.render();
       if (!renderer.xr.isPresenting) return;

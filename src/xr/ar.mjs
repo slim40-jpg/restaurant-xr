@@ -16,7 +16,7 @@ import { createDepthProbe, scaleForDistance } from './ar/depth.mjs';
 import { createLightEstimation } from './ar/light-estimation.mjs';
 import { createPlaneVisualizer } from './ar/planes.mjs';
 import { createPlacement } from './ar/placement.mjs';
-import { buildArSessionInit, grantedFeatures } from './session-config.mjs';
+import { buildArSessionInit, grantedFeatures, sessionModeOf } from './session-config.mjs';
 import { pickTableAlongRay } from './table-ray.mjs';
 
 const AIM_TEXT = 'Visez une table ou le sol, puis touchez l’écran pour poser le restaurant.';
@@ -48,7 +48,8 @@ export function setupAR({ renderer, scene, restaurant, lights, getTables, onSele
   const light = createLightEstimation({ scene, lights });
 
   // Le DOM overlay recouvre tout le document : fiche de table, toasts et bouton « reposer » restent utilisables.
-  const button = ARButton.createButton(renderer, buildArSessionInit(document.body));
+  const sessionInit = buildArSessionInit(document.body);
+  const button = ARButton.createButton(renderer, sessionInit);
   button.style.bottom = '64px';
   document.body.appendChild(button);
 
@@ -101,7 +102,7 @@ export function setupAR({ renderer, scene, restaurant, lights, getTables, onSele
 
   async function begin() {
     session = renderer.xr.getSession();
-    if (!session || session.mode !== 'immersive-ar') return (session = null);
+    if (!session || sessionModeOf(session) !== 'immersive-ar') return (session = null);
     const env = environment();
     saved = { background: scene.background, fog: scene.fog, env: env?.visible ?? true };
     scene.background = null;
@@ -149,6 +150,7 @@ export function setupAR({ renderer, scene, restaurant, lights, getTables, onSele
 
   return {
     button,
+    sessionInit,
     isActive: () => session !== null,
 
     update(frame) {

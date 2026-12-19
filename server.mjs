@@ -43,7 +43,7 @@ export const CONTENT_SECURITY_POLICY = [
   "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://esm.sh",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://cdn.jsdelivr.net https://esm.sh https://*.supabase.co wss://*.supabase.co",
+  "connect-src 'self' blob: https://cdn.jsdelivr.net https://esm.sh https://*.supabase.co wss://*.supabase.co",
   "worker-src 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",

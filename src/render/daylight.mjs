@@ -10,6 +10,8 @@
 
 import * as THREE from 'three';
 
+import { sessionModeOf } from '../xr/session-config.mjs';
+
 /** Réglages extrêmes : soirée (0) et plein jour (1). */
 export const PRESETS = Object.freeze({
   evening: Object.freeze({
@@ -103,7 +105,7 @@ export function createDaylight({ scene, renderer, lights, setBloom = () => {} })
     },
     amount: () => current,
     update(dt) {
-      if (renderer.xr?.isPresenting && renderer.xr.getSession?.()?.mode === 'immersive-ar') return;
+      if (renderer.xr?.isPresenting && sessionModeOf(renderer.xr.getSession?.()) === 'immersive-ar') return;
       // L'environnement PMREM est posé après coup par look.init() : on réimpose l'intensité.
       if (current === target) {
         scene.environmentIntensity = mix(PRESETS.evening.environment, PRESETS.day.environment, current);

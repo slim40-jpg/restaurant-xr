@@ -134,7 +134,9 @@ const booking = createBooking({
 const badge = createBackendBadge();
 void xrRenderer.init().then((status) => {
   badge.update(renderer, status.reason);
-  if (status.supported) void look.init();
+  if (!status.supported) return;
+  xr.useBackend(xrRenderer.route() === 'webgpu');
+  void look.init();
 });
 
 registerServiceWorker();
@@ -151,7 +153,7 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   visit.update(delta);
 
   worldPanel.update(camera);
-  worldPanel.object3D.visible = renderer.xr.isPresenting && renderer.xr.getSession()?.mode !== 'immersive-ar';
+  worldPanel.object3D.visible = renderer.xr.isPresenting && !xr.isAR();
 
   life.update(delta, time / 1000);
   booking.update(delta);

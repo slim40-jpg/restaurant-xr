@@ -1,9 +1,10 @@
 /**
  * @file    src/ui/backend-badge.mjs
- * @brief   Badge vérifiant à l'écran que le rendu tourne bien sur WebGPU.
+ * @brief   Badge affichant à l'écran le backend qui rend réellement la scène.
  * @author  Slim Selmi — Développement 3D / WebXR
- * @date    2026-11-11
- * @role    Affiche l'état du backend unique ; l'état « repli » n'existe plus.
+ * @date    2026-12-19
+ * @role    WebGPU actif, ou WebGL2 choisi pour un casque sans XRGPUBinding ; tout repli non choisi
+ *          reste affiché comme un échec.
  */
 
 import * as THREE from 'three/webgpu';
@@ -26,13 +27,23 @@ function describeState(renderer, reason) {
     };
   }
 
-  // Un backend WebGL2 ne peut plus être un état nominal : c'est un échec de WebGPU.
-  if (reason || (backend && backend.isWebGLBackend === true)) {
+  if (reason) {
     return {
       label: 'WebGPU',
       detail: 'indisponible',
       color: '#f87171',
       title: 'WebGPU est indisponible : le rendu est bloqué, aucun repli WebGL2 n’est autorisé.',
+    };
+  }
+
+  // WebGL2 n'est jamais obtenu sans échec (reason) que par la route « casque sans XRGPUBinding ».
+  if (backend && backend.isWebGLBackend === true && renderer.hasInitialized?.() === true) {
+    return {
+      label: 'WebGL2',
+      detail: 'casque XR',
+      color: '#60a5fa',
+      title:
+        'Appareil immersif sans liaison WebXR/WebGPU (XRGPUBinding) : même renderer et mêmes matériaux TSL, backend WebGL2.',
     };
   }
 

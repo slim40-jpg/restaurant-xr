@@ -1,13 +1,15 @@
 /**
  * @file    src/core/renderer.mjs
- * @brief   Renderer WebGPU exclusif : le backend WebGL2 n'est plus une option de secours.
+ * @brief   Renderer unique : WebGPU, sauf sur un casque sans XRGPUBinding (backend WebGL2 choisi, affiché).
  * @author  Slim Selmi — Développement 3D / WebXR
- * @date    2026-11-11
- * @role    Crée l'unique renderer, vérifie le backend après initialisation et bloque l'application sinon.
+ * @date    2026-12-19
+ * @role    Crée l'unique renderer, choisit son backend avant `init()` (voir backend-route.mjs),
+ *          vérifie le backend obtenu et bloque l'application sur tout repli non choisi.
  */
 
 import * as THREE from 'three/webgpu';
 import { showWebGPUUnavailable } from '../ui/webgpu-gate.mjs';
+import { chooseBackend, describeBackendFailure } from './backend-route.mjs';
 import { watchDeviceLoss } from './device-loss.mjs';
 
 /**
@@ -15,29 +17,6 @@ import { watchDeviceLoss } from './device-loss.mjs';
  * `PCFShadowMap` est le seul type « doux » encore supporté par le backend WebGPU.
  */
 const SHADOW_MAP_TYPE = THREE.PCFShadowMap;
-
-/**
- * Traduit l'état du backend en cause d'échec.
- *
- * Three.js bascule seul sur son backend WebGL2 quand aucun adaptateur GPU n'est
- * accordé. Ce cas est détecté pour être signalé à l'utilisateur : il n'est jamais
- * utilisé pour rendre la scène.
- *
- * @param {object|null|undefined} backend Backend exposé par le renderer après `init()`.
- * @returns {'no-adapter'|'unsupported-backend'|null} Cause d'échec, `null` si WebGPU est actif.
- */
-function describeBackendFailure(backend) {
-  if (!backend) {
-    return 'unsupported-backend';
-  }
-
-  // Backend WebGL2 obtenu = repli interne de Three.js, donc aucun adaptateur WebGPU.
-  if (backend.isWebGLBackend === true) {
-    return 'no-adapter';
-  }
-
-  return backend.isWebGPUBackend === true ? null : 'unsupported-backend';
-}
 
 /**
  * Crée le renderer WebGPU de l'application.
@@ -52,6 +31,7 @@ function describeBackendFailure(backend) {
  * @returns {{
  *   getRenderer: () => THREE.WebGPURenderer,
  *   isLost: () => boolean,
+ *   route: () => 'webgpu'|'webgl2-xr',
  *   setAnimationLoop: (cb: Function|null) => void,
  *   resize: () => { width: number, height: number },
  *   init: () => Promise<{ supported: boolean, reason: string|null }>
@@ -67,6 +47,8 @@ export function createXRRenderer({ container = document.body } = {}) {
   let loopCallback = null;
   /** @type {string|null} Raison de la perte du périphérique GPU, `null` tant qu'il répond. */
   let lostReason = null;
+  /** @type {'webgpu'|'webgl2-xr'} Backend choisi avant l'initialisation. */
+  let route = 'webgpu';
 
   const renderer = new THREE.WebGPURenderer({ antialias: true, multiview: true });
 
@@ -116,7 +98,14 @@ export function createXRRenderer({ container = document.body } = {}) {
    * @returns {Promise<{ supported: boolean, reason: string|null }>} Verdict d'initialisation.
    */
   async function runInit() {
-    if (typeof navigator === 'undefined' || !navigator.gpu) {
+    const gpuBinding = typeof globalThis.XRGPUBinding !== 'undefined';
+    route = (await chooseBackend({ xr: globalThis.navigator?.xr, gpuBinding })).kind;
+
+    if (route === 'webgl2-xr') {
+      // Casque sans liaison WebXR/WebGPU : le même renderer, ses matériaux TSL et son canvas
+      // passent sur le backend WebGL2, seul capable de présenter dans ce casque.
+      renderer.backend = new THREE.WebGLBackend(renderer.backend.parameters);
+    } else if (typeof navigator === 'undefined' || !navigator.gpu) {
       return block('no-navigator-gpu');
     }
 
@@ -127,7 +116,7 @@ export function createXRRenderer({ container = document.body } = {}) {
       return block('unsupported-backend');
     }
 
-    const cause = describeBackendFailure(renderer.backend);
+    const cause = describeBackendFailure(renderer.backend, route);
 
     if (cause !== null) {
       return block(cause);
@@ -135,7 +124,7 @@ export function createXRRenderer({ container = document.body } = {}) {
 
     supported = true;
     renderer.setSize(size.width, size.height, false);
-    watchDeviceLoss(renderer.backend.device, (lost) => (lostReason = lost));
+    if (route === 'webgpu') watchDeviceLoss(renderer.backend.device, (lost) => (lostReason = lost));
 
     // La boucle a pu être demandée avant la fin de l'initialisation : elle démarre ici.
     if (loopCallback) {
@@ -164,6 +153,7 @@ export function createXRRenderer({ container = document.body } = {}) {
   return {
     getRenderer: () => renderer,
     isLost: () => lostReason !== null,
+    route: () => route,
     setAnimationLoop: (cb) => {
       loopCallback = cb;
 

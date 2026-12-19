@@ -12,6 +12,7 @@ import * as THREE from 'three/webgpu';
 
 import { RAY_COLORS } from './controllers.mjs';
 import { playHaptic } from './haptics.mjs';
+import { sessionModeOf } from './session-config.mjs';
 import { intersectFloor, isValidTeleport, pickTableAlongRay } from './table-ray.mjs';
 
 /** Point de départ en VR : sur la terrasse, face à la porte et au portier. */
@@ -67,10 +68,22 @@ export function createVRInput(deps) {
     return { origin, direction };
   }
 
+  /**
+   * Position monde de la tête. Lue dans la pose de l'image XR en cours (repère de base + décalage) :
+   * à la première image de la session, la caméra porte encore la position de la visite à pied.
+   * @returns {THREE.Vector3} Position (vecteur temporaire).
+   */
+  function headWorld() {
+    const pose = renderer.xr.getFrame?.()?.getViewerPose(baseSpace);
+    if (!pose) return camera.getWorldPosition(tmpA);
+    const { x, y, z } = pose.transform.position;
+    return tmpA.set(x + shift.x, y, z + shift.z);
+  }
+
   function teleportTo(point) {
     if (!baseSpace) return;
     const target = restaurant.localToWorld(new THREE.Vector3(point.x, 0, point.z));
-    camera.getWorldPosition(tmpA);
+    headWorld();
     shift.x += target.x - tmpA.x;
     shift.z += target.z - tmpA.z;
     const transform = new globalThis.XRRigidTransform({ x: -shift.x, y: 0, z: -shift.z, w: 1 });
@@ -107,7 +120,7 @@ export function createVRInput(deps) {
     shift.set(0, 0, 0);
     // En VR uniquement : on entre dans la scène devant la porte, pas au milieu des tables.
     // (window.requestAnimationFrame ne tourne pas pendant une session immersive : on attend la boucle XR.)
-    pendingSpawn = renderer.xr.getSession()?.mode === 'immersive-vr';
+    pendingSpawn = sessionModeOf(renderer.xr.getSession()) === 'immersive-vr';
   });
   renderer.xr.addEventListener('sessionend', () => (baseSpace = null));
 
@@ -115,7 +128,7 @@ export function createVRInput(deps) {
     hovered: () => [...state.values()].find((s) => s.hovered)?.hovered ?? null,
 
     update() {
-      if (!renderer.xr.isPresenting || renderer.xr.getSession()?.mode !== 'immersive-vr') return;
+      if (!renderer.xr.isPresenting || sessionModeOf(renderer.xr.getSession()) !== 'immersive-vr') return;
       if (pendingSpawn) {
         pendingSpawn = false;
         teleportTo(VR_SPAWN);
