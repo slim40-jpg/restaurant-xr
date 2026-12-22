@@ -29,6 +29,8 @@ const VIEWS = {
   // Même salle, même créneau du samedi, mais à midi : lumière du jour par la verrière.
   midi: { pos: [-2.2, 1.6, 6.5], target: [-8, 1.3, -1], slot: '13:00' },
   soir: { pos: [-2.2, 1.6, 6.5], target: [-8, 1.3, -1] },
+  // Plan de salle vu du dessus, statut de chaque table au même samedi soir.
+  plan: { plan: true },
 };
 /** Créneau fixe (samedi soir) : les captures ne dépendent pas de l'heure à laquelle on les prend. */
 const SLOT = { date: '2026-12-26', time: '20:30' };
@@ -36,7 +38,7 @@ const SLOT = { date: '2026-12-26', time: '20:30' };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VIEWS);
 const server = createAppServer({ log: false }).listen(PORT);
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-webgpu'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
 page.on('pageerror', (error) => console.log('[pageerror]', error.message));
 
 await page.goto(`http://localhost:${PORT}/?demo&debug&slot=${SLOT.date}T${SLOT.time}`);
@@ -50,9 +52,11 @@ for (const name of names) {
     ({ slot, base }) => window.__rxr.booking.setSlot({ date: base.date, time: slot ?? base.time }),
     { slot: view.slot, base: SLOT }
   );
-  await page.evaluate(({ pos, target, seat, door }) => {
+  await page.evaluate(({ pos, target, seat, door, plan }) => {
     const { visit, life } = window.__rxr;
+    window.__rxr.plan.close();
     visit.seatPreview.leave();
+    if (plan) return window.__rxr.plan.open();
     const free = (t) => t.userData.status === 'available' && t.userData.capacity === 2;
     const auto = () =>
       window.__rxr.tablesGroup.children
@@ -65,7 +69,7 @@ for (const name of names) {
         life.doors.meshes.find((m) => m.userData.doorPivot.userData.door.id === door).userData.doorPivot
       );
   }, view);
-  await page.waitForTimeout(view.seat || view.door || view.slot ? 2600 : 1500);
+  await page.waitForTimeout(view.seat || view.door || view.slot || view.plan ? 2600 : 1500);
   await page.screenshot({ path: `${OUT}/app-${name}.png` });
   console.log(
     `${OUT}/app-${name}.png`,

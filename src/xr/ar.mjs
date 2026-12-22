@@ -11,6 +11,7 @@
 import * as THREE from 'three/webgpu';
 import { ARButton } from 'three/addons/webxr/ARButton.js';
 
+import { dressXrEntry } from '../ui/declutter.mjs';
 import { createArHint } from './ar-hint.mjs';
 import { createDepthProbe, scaleForDistance } from './ar/depth.mjs';
 import { createLightEstimation } from './ar/light-estimation.mjs';
@@ -51,7 +52,7 @@ export function setupAR({ renderer, scene, restaurant, lights, getTables, onSele
   const sessionInit = buildArSessionInit(document.body);
   const button = ARButton.createButton(renderer, sessionInit);
   button.style.bottom = '64px';
-  document.body.appendChild(button);
+  document.body.appendChild(dressXrEntry(button));
 
   const replace = document.createElement('button');
   replace.className = 'ar-replace';

@@ -1,6 +1,6 @@
 /**
  * @file    src/world/decor-details.mjs
- * @brief   Objets de décoration : plantes en bac, ardoises de menu et horloge de salle.
+ * @brief   Objets de décoration : ardoises de menu et horloge de salle.
  * @author  Slim Selmi — Développement 3D / WebXR
  * @date    2026-11-17
  * @role    Isole les objets à texture canvas pour garder `decor.mjs` sous la limite de lignes.
@@ -9,7 +9,6 @@
 import * as THREE from 'three/webgpu';
 
 import { PALETTE } from './layout.mjs';
-import { createPottedPlant } from './plants.mjs';
 
 /** Matériaux partagés. */
 const MAT = {
@@ -19,27 +18,6 @@ const MAT = {
 };
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
-
-let plantSeed = 40;
-
-/**
- * Plante en pot : alterne figuier lyre et olivier, pots céramique ou sable.
- * @param {THREE.Group} parent Groupe porteur.
- * @param {number} x Abscisse.
- * @param {number} z Ordonnée.
- * @returns {void}
- */
-export function addPlant(parent, x, z) {
-  plantSeed += 1;
-  const plant = createPottedPlant({
-    kind: plantSeed % 2 ? 'olive' : 'fiddle',
-    scale: 1.05,
-    seed: plantSeed,
-    pot: plantSeed % 3 ? 'ceramic' : 'sand',
-  });
-  plant.position.set(x, 0, z);
-  parent.add(plant);
-}
 
 /**
  * Ardoise murale dessinée en canvas : titre et lignes de craie.

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 
 import { createArchitecture } from './architecture.mjs';
+import { createCity } from './city.mjs';
 import { createDecor } from './decor.mjs';
 import { createElNacional } from './elnacional.mjs';
 import { createFacade } from './facade.mjs';
@@ -16,7 +17,9 @@ import { createEnvironment } from './environment.mjs';
 import { createTable } from './furniture.mjs';
 import { createGarden } from './garden.mjs';
 import { LEVEL_HEIGHT, LEVELS, TABLE_CATALOGUE } from './layout.mjs';
+import { createLightPools } from './light-pools.mjs';
 import { createProps } from './props.mjs';
+import { createSky } from './sky.mjs';
 
 /**
  * Construit le groupe du restaurant et le groupe des tables sélectionnables.
@@ -32,10 +35,11 @@ export function buildRestaurant() {
   const restaurant = new THREE.Group();
   const environment = createEnvironment();
   environment.userData.isEnvironment = true;
-  environment.add(createArchitecture());
+  environment.add(createArchitecture(), createCity(), createSky());
 
   const { garden, tables: terraceTables } = createGarden();
   restaurant.add(environment, garden, createFacade(), createProps(), createElNacional(), createDecor());
+  restaurant.add(createLightPools());
 
   const tablesGroup = new THREE.Group();
   TABLE_CATALOGUE.filter((entry) => entry.level !== LEVELS.TERRACE).forEach((entry) => {

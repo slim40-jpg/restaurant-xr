@@ -85,7 +85,7 @@ src/
 ├── world/          salle El Nacional, mobilier, plan des 20 tables, zones praticables
 │   └── people/     personnages procéduraux, poses, gestes, A*, convives, personnel, visiteurs
 ├── render/         bibliothèque WGSL, flammes WGSL, particules compute
-├── audio/          brouhaha et tintements synthétisés, sources spatiales
+├── audio/          voix, tintements, guitare et partition synthétisées, sources spatiales
 ├── xr/             session VR, manettes et mains, haptique, téléportation, gestes, ardoise-couche
 │   └── ar/         hit-test + ancres, plans détectés, profondeur, estimation de lumière
 ├── net/            magasin local / Supabase (même contrat), synchronisation, session

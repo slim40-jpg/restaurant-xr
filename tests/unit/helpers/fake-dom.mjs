@@ -7,7 +7,8 @@
  *          on fournit un canvas dont le contexte 2D accepte tout appel sans rien dessiner.
  */
 
-/** Contexte 2D factice : toute méthode est un no-op, `measureText` renvoie une largeur plausible. */
+/** Contexte 2D factice : toute méthode est un no-op, `measureText` renvoie une largeur plausible,
+ * les dégradés acceptent leurs arrêts de couleur. */
 function fakeContext() {
   return new Proxy(
     {},
@@ -15,6 +16,7 @@ function fakeContext() {
       get(target, key) {
         if (key in target) return target[key];
         if (key === 'measureText') return (text) => ({ width: String(text).length * 8 });
+        if (String(key).endsWith('Gradient')) return () => ({ addColorStop() {} });
         return () => {};
       },
       set(target, key, value) {

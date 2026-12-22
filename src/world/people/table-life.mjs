@@ -8,9 +8,11 @@
 
 import * as THREE from 'three';
 
+import { TABLE_TOP_Y } from '../seat-layout.mjs';
 import { createRng, hashString, pick } from './rng.mjs';
 
-const TOP_Y = 0.8;
+/** Dessus du plateau : à 0,80 m, plats et bouteilles flottaient 3 cm au-dessus de la table. */
+const TOP_Y = TABLE_TOP_Y;
 
 const MAT = {
   pan: new THREE.MeshStandardMaterial({ color: 0x2b2b2e, metalness: 0.7, roughness: 0.4 }),
@@ -95,7 +97,8 @@ function addPlates(group, chairs, rng) {
     const inward = 0.55;
     const x = chair.position.x + Math.sin(forward) * inward;
     const z = chair.position.z + Math.cos(forward) * inward;
-    const tapa = mesh(GEO.tapa, pick(rng, MAT.tapa), x, TOP_Y + 0.02, z);
+    // Posée sur l'assiette du couvert (charger + assiette : ~2,2 cm).
+    const tapa = mesh(GEO.tapa, pick(rng, MAT.tapa), x, TOP_Y + 0.036, z);
     tapa.scale.set(1, 0.4, 0.8);
     group.add(tapa);
   });

@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 
 import { ZONES } from '../config/constants.mjs';
-import { LEVEL_HEIGHT, LEVELS, PALETTE, ROOM_ANCHORS, ROOM_LAYOUT, TABLE_CATALOGUE } from './layout.mjs';
+import { BANQUETTE, BAR_STOOLS, INNER_FACE, PLANTS } from './floor-plan.mjs';
+import { LEVEL_HEIGHT, PALETTE, ROOM_ANCHORS, ROOM_LAYOUT, TABLE_CATALOGUE } from './layout.mjs';
 import { createTableware } from './tableware.mjs';
 import { createBarIsland, createBarStool } from './bar-pieces.mjs';
 import { MATERIALS as LX, tiled } from './materials.mjs';
@@ -18,7 +19,7 @@ import { createDomePendant } from './luminaires.mjs';
 import { softBox } from './shapes.mjs';
 
 /** Hauteurs de référence du bâtiment, lues par les suspensions. */
-const { HEIGHT, GROUND_HEIGHT } = ROOM_LAYOUT;
+const { HEIGHT } = ROOM_LAYOUT;
 
 /** Matériaux partagés des accessoires. */
 const MAT = {
@@ -80,9 +81,13 @@ function createBar(parent) {
   });
   counter.rotation.y = Math.PI / 2;
   counter.position.set(counterX - 0.05, 0, z);
+  // Le comptoir enveloppe la colonne de fonte de l'axe : c'est voulu (tests/e2e/layout.spec.mjs).
+  counter.userData.wrapsColumn = true;
   parent.add(counter);
-  addBox(parent, 0.35, 0.05, length - 0.4, MAT.wood, 10.85, 1.7, z);
-  addBox(parent, 0.35, 0.05, length - 0.4, MAT.wood, 10.85, 2.2, z);
+  // Étagères murales derrière la colonne, sans la traverser.
+  const shelfX = INNER_FACE.x - 0.025;
+  addBox(parent, 0.25, 0.05, length - 0.4, MAT.wood, shelfX, 1.7, z);
+  addBox(parent, 0.25, 0.05, length - 0.4, MAT.wood, shelfX, 2.2, z);
 
   for (let i = 0; i < 9; i += 1) {
     const bz = z - 2.0 + i * 0.5;
@@ -90,34 +95,36 @@ function createBar(parent) {
     if (i % 2 === 0) addMesh(parent, GEO.bottle, MAT.wine, 10.85, 2.4, bz);
   }
 
-  [-0.4, 0.6, 2.4, 3.4].forEach((sz) => {
-    addStool(parent, 9.4, sz);
+  BAR_STOOLS.forEach(({ x, z: sz }) => {
+    addStool(parent, x, sz);
   });
 }
 
-/** Banquette capitonnée continue le long du mur du fond (Z = −7). */
+/**
+ * Banquette capitonnée du mur du fond : elle s'arrête avant la paroi courbe et avant la porte
+ * de la cuisine. Assise à 0,47 m, comme les chaises : les convives côté banquette s'y posent.
+ */
 function createBanquettes(parent) {
-  const z = -6.68;
-  // Socle en noyer, assise en velours bombée, dossier en coussins capitonnés indépendants.
-  addBox(parent, 13.2, 0.2, 0.62, MAT.woodDark, -3.0, 0.1, z + 0.02);
-  addBox(parent, 13.2, 0.2, 0.64, MAT.wine, -3.0, 0.32, z);
-  for (let i = 0; i < 15; i += 1) {
-    const cushion = addBox(parent, 0.84, 0.62, 0.16, MAT.wine, -9.18 + i * 0.88, 0.82, z - 0.24);
+  const { minX, maxX, z, seatHeight } = BANQUETTE;
+  const length = maxX - minX;
+  const centre = (minX + maxX) / 2;
+  addBox(parent, length, 0.27, 0.62, MAT.woodDark, centre, 0.135, z + 0.02);
+  addBox(parent, length, 0.2, 0.64, MAT.wine, centre, seatHeight - 0.1, z);
+  const count = Math.round((length - 0.16) / 0.88);
+  const step = (length - 0.16) / count;
+  for (let i = 0; i < count; i += 1) {
+    const x = minX + 0.08 + step * (i + 0.5);
+    const cushion = addBox(parent, step - 0.04, 0.62, 0.16, MAT.wine, x, seatHeight + 0.4, z - 0.18);
     cushion.rotation.x = -0.12;
-    addMesh(parent, GEO.button, MAT.brass, -9.18 + i * 0.88, 0.86, z - 0.15);
+    addMesh(parent, GEO.button, MAT.brass, x, seatHeight + 0.44, z - 0.09);
   }
-  addBox(parent, 0.16, 0.7, 0.7, MAT.woodDark, -9.68, 0.35, z);
-  addBox(parent, 0.16, 0.7, 0.7, MAT.woodDark, 3.68, 0.35, z);
+  addBox(parent, 0.16, 0.75, 0.7, MAT.woodDark, minX - 0.08, 0.375, z);
+  addBox(parent, 0.16, 0.75, 0.7, MAT.woodDark, maxX + 0.08, 0.375, z);
 }
 
-/** Plantes en pot low-poly réparties dans les coins de la salle. */
+/** Plantes en pot du plan (floor-plan.mjs) : devant les parois courbes et à l'accueil. */
 function createPlants(parent) {
-  [
-    [-10.3, 6.4, 1.15, 'olive', 'sand'],
-    [9.7, 6.2, 1.1, 'fiddle', 'ceramic'],
-    [10.2, -6.4, 1.0, 'fiddle', 'brass'],
-    [4.3, 6.0, 0.8, 'boxwood', 'brass'],
-  ].forEach(([x, z, scale, kind, pot], i) => {
+  PLANTS.forEach(({ x, z, scale, kind, pot }, i) => {
     const plant = createPottedPlant({ kind, scale, seed: i + 3, pot });
     plant.position.set(x, 0, z);
     parent.add(plant);
@@ -126,27 +133,22 @@ function createPlants(parent) {
 
 /** Lampes suspendues : le fil part du plafond réel du niveau (6,2 m en double hauteur, 2,95 m sous dalle). */
 function createPendants(parent) {
-  const litZones = [ZONES.CENTER, ZONES.BANQUETTE, ZONES.BAR, ZONES.MEZZANINE];
+  const litZones = [ZONES.CENTER, ZONES.BANQUETTE, ZONES.BAR];
   TABLE_CATALOGUE.filter((t) => litZones.includes(t.zone)).forEach((t) => {
     const base = LEVEL_HEIGHT[t.level];
-    const ceiling = t.level === LEVELS.MEZZANINE || t.z > -1 ? HEIGHT - 0.1 : GROUND_HEIGHT - 0.05;
-    parent.add(createDomePendant({ x: t.x, y: base + 2.25, z: t.z, ceiling }));
+    parent.add(createDomePendant({ x: t.x, y: base + 2.25, z: t.z, ceiling: HEIGHT - 0.1 }));
   });
 }
 
-/** Appliques murales chaudes sur le mur du bar et le mur du fond. */
+/** Applique murale chaude au-dessus de la banquette (celles du mur est sont dans decor.mjs). */
 function createSconces(parent) {
-  [
-    { x: 10.84, z: -2.0, dx: -0.08, dz: 0 },
-    { x: 10.84, z: 4.5, dx: -0.08, dz: 0 },
-    { x: -1.2, z: -6.84, dx: 0, dz: 0.08 },
-  ].forEach(({ x, z, dx, dz }) => {
-    addBox(parent, 0.06, 0.26, 0.18, MAT.brass, x, 2.1, z);
-    addMesh(parent, GEO.bulb, MAT.bulb, x + dx, 2.12, z + dz);
-  });
+  const x = -1.2;
+  const z = -6.84;
+  addBox(parent, 0.18, 0.26, 0.06, MAT.brass, x, 2.1, z);
+  addMesh(parent, GEO.bulb, MAT.bulb, x, 2.12, z + 0.08);
 }
 
-/** Borne d'accueil, portemanteau et tableau du menu près de l'entrée. */
+/** Borne d'accueil près de l'entrée (le tableau du menu est sur le mur d'entrée, decor.mjs). */
 function createAccents(parent) {
   const { x, z } = ROOM_ANCHORS.hostDesk;
   // Pupitre d'accueil : fût cannelé en stade, plateau de marbre, livre de réservations.
@@ -155,28 +157,18 @@ function createAccents(parent) {
   parent.add(desk);
   addBox(parent, 0.34, 0.03, 0.24, MAT.cream, x, 1.065, z - 0.05);
   addMesh(parent, GEO.bulb, MAT.bulb, x + 0.36, 1.12, z - 0.12).scale.set(0.6, 0.9, 0.6);
-
-  addBox(parent, 0.05, 0.9, 0.7, MAT.brass, 10.9, 1.8, 5.4);
-  addBox(parent, 0.02, 0.78, 0.58, MAT.charcoal, 10.86, 1.8, 5.4);
-  for (let i = 0; i < 4; i += 1) addBox(parent, 0.01, 0.02, 0.4, MAT.cream, 10.84, 1.98 - i * 0.1, 5.4);
 }
 
-/** Mur du bar : tableaux abstraits au-dessus du comptoir et ardoise de menu à côté du bar. */
+/** Mur du bar : deux tableaux abstraits au-dessus des étagères, entre les colonnes. */
 function createWallDecor(parent) {
-  const x = 10.88;
+  const x = INNER_FACE.x;
   [
-    { z: -0.4, w: 0.9, h: 0.38, mat: MAT.wine },
-    { z: 1.9, w: 0.62, h: 0.38, mat: MAT.plant },
+    { z: 0.75, w: 0.9, h: 0.38, mat: MAT.wine },
+    { z: 1.95, w: 0.62, h: 0.38, mat: MAT.plant },
   ].forEach(({ z, w, h, mat }) => {
     addBox(parent, 0.05, h + 0.08, w + 0.08, MAT.woodDark, x, 2.8, z);
     addBox(parent, 0.02, h, w, mat, x - 0.03, 2.8, z);
   });
-  const slateZ = 4.13;
-  addBox(parent, 0.06, 0.95, 0.52, MAT.woodDark, x, 1.8, slateZ);
-  addBox(parent, 0.02, 0.83, 0.4, MAT.charcoal, x - 0.035, 1.8, slateZ);
-  for (let i = 0; i < 3; i += 1) {
-    addBox(parent, 0.01, 0.02, 0.3, MAT.cream, x - 0.05, 2.02 - i * 0.14, slateZ);
-  }
 }
 
 /**
@@ -185,6 +177,7 @@ function createWallDecor(parent) {
  */
 export function createProps() {
   const props = new THREE.Group();
+  props.name = 'props';
   createBar(props);
   createBanquettes(props);
   createPlants(props);

@@ -2,7 +2,7 @@
 
 | Champ                | Valeur                                                             |
 | -------------------- | ------------------------------------------------------------------ |
-| Dernière mise à jour | 19/12/2026                                                         |
+| Dernière mise à jour | 22/12/2026                                                         |
 | Gel du code          | 05/01/2027, 12h59                                                  |
 | Soutenance           | 06/01/2027                                                         |
 | Pour démarrer        | [README.md](README.md) · `npm ci` · `npm run dev` → `http://localhost:8000/?demo` |
@@ -22,8 +22,19 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - Salle vivante : convives attablés qui mangent et trinquent, serveurs qui circulent (A*), barmen, chef,
   portier et hôtesse qui saluent, passants dans la rue.
 - Personnages procéduraux : un maillage continu par personne, squelette de 14 os, visage, tenues.
-- Son spatial synthétisé (brouhaha, cuisine, bar, WC, rue) et musique jazz générative.
+- Son spatial synthétisé (voix des tablées, cuisine, bar, WC, rue) et musique générative selon
+  l'heure (guitare calme à midi, trio de jazz le soir), mixage mesuré : musique 5 à 10 dB au-dessus de la
+  salle, aucune saturation.
 - « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
+- Plan de salle vu du dessus (bouton, touche P, `?plan`) : statut de chaque table au créneau, recoloré en
+  direct quand l'heure change, fiche de table en un clic.
+- Arrivée cinématique (22/12) : plan large de la rue derrière la carte d'accueil, puis entrée par le
+  jardin et la porte (12 s, Échap pour passer). Visite guidée en six étapes qui finit devant la meilleure
+  table libre du créneau (« M'asseoir ici »). `prefers-reduced-motion` : ni travelling, ni glissé.
+- Écran épuré : filtres repliables sous le créneau, aide qui s'efface au premier pas, boutons VR/AR
+  masqués quand le navigateur ne sert pas l'immersion.
+- Tables dressées : couvert complet par place (assiette de présentation, serviette, verres), bougie sur
+  chaque table, fleurs sur les tables de 4 et plus ; tout est instancié (13 maillages).
 
 ### Réservation
 
@@ -53,8 +64,19 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - XR : VR (manettes, mains, haptique, téléportation, couche WebXR), AR (hit-test, ancres, plans,
   profondeur, lumière). Sur un casque sans `XRGPUBinding`, le rendu passe sur le backend WebGL2 du même
   renderer (affiché par le badge).
+- Lumière du soir (22/12) : GTAO, bloom, vignette, halos sous les tables, ombres des petits objets
+  coupées, ombre du soleil à 10 Hz, qualité qui baisse seule sous 28 images/s (`?quality=low|high` pour
+  forcer). Mesures : [`scripts/measure-look.mjs`](scripts/measure-look.mjs).
+- La ville (22/12) : immeubles aux fenêtres allumées, réverbères, voitures, ciel de l'heure (étoiles, lune).
 - PWA installable et hors-ligne, CSP stricte, serveur de développement durci.
-- Tests : 87 unitaires, 17 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
+- Plan de salle sans chevauchement (22/12) : aucune table, chaise, plante ou vitrine dans un mur, une
+  paroi courbe, une colonne, la banquette ou un îlot. Tables de banquette poussées contre l'assise (les
+  convives du fond s'assoient sur la banquette), banquette arrêtée avant la porte de la cuisine, cave à
+  vin et vitrine de maturation replacées. Une seule source pour les emprises :
+  [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs) ; deux contrôles empêchent le retour du
+  problème : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) (plan, en CI) et
+  [`tests/e2e/layout.spec.mjs`](tests/e2e/layout.spec.mjs) (maillages réels de la scène).
+- Tests : 132 unitaires, 33 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
   Actions (qualité, unitaires Node 22/24, e2e). Les 3 parcours en casque émulé sont **ignorés en CI**
   (pas de GPU sur les serveurs GitHub : la page se fige) et se lancent en local avec `npm run test:e2e`.
 
@@ -62,19 +84,20 @@ Mettez-le à jour à la fin de chaque séance de travail.
 
 ## 2. Ce qu'il reste à faire (par priorité)
 
-### 2.1 Design de la salle — à corriger en premier
+### 2.1 Design de la salle — fait le 22/12
 
-**Problème constaté** : certaines tables (et leurs chaises) entrent dans les murs, dans le bar ou dans
-d'autres éléments du décor. Ça se voit en visite et pendant l'essai de place.
+Voir la section 1. Pour déplacer un meuble : modifier [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs)
+(mobilier fixe) ou [`src/world/layout.mjs`](src/world/layout.mjs) (tables), puis `npm run check:layout`
+et `npx playwright test tests/e2e/layout.spec.mjs`.
 
-- Où regarder : [`src/world/layout.mjs`](src/world/layout.mjs) (positions des 20 tables),
-  [`src/world/walkable.mjs`](src/world/walkable.mjs) (zones praticables et obstacles), les fichiers du
-  décor dans [`src/world/`](src/world/) (bar, banquettes, murs, plantes).
-- Contrôle automatique : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) vérifie déjà les
-  distances aux murs ; **l'étendre** pour qu'il vérifie aussi chaise ↔ mur, table ↔ bar, table ↔ banquette
-  et table ↔ plantes, afin que l'erreur ne revienne pas.
-- Après correction : `npm run verify`, puis régénérer les captures (`node scripts/capture-app.mjs`) et
-  vérifier chaque image.
+Le filtre « À l'étage » de la recherche de place (mezzanine disparue) est retiré ;
+`npm run check:layout` vérifie désormais que chaque zone proposée a au moins une table.
+
+### 2.1 bis Son — fait le 22/12
+
+Mixage mesuré à quatre places (voir [`docs/prompts/2026-12-22-plan-de-salle.md`](docs/prompts/2026-12-22-plan-de-salle.md)).
+Pour régler un niveau : `TABLE_VOLUME` / `ROOM_VOLUME` dans `src/audio/ambience.mjs`, `base` des boucles
+dans `src/audio/venue-sounds.mjs`, `volume` de `createMusic`.
 
 ### 2.2 Administration — gestion de l'équipe du restaurant
 
@@ -97,18 +120,23 @@ Objectif : le gérant (rôle `admin`) organise son personnel.
 - E-mail de confirmation (Edge Function Supabase) et rappel la veille.
 - Liste d'attente quand une table est prise, demandes particulières (anniversaire, allergies).
 - Mot de passe oublié sur l'écran de connexion.
+- Chevalet *RESERVADO* avec l'heure de la réservation : demande que `fetchStates` (src/net) renvoie
+  l'heure de début, pas seulement le statut.
 
 ### 2.4 Plus tard, si le temps le permet
 
 Des pistes ont été discutées le 19/12 (vue « chef de salle » en 3D pour l'admin, capacité liée à
 l'équipe prévue, lien de partage d'une table, réservation hors-ligne, tests de sécurité automatisés,
 réglage de qualité, autres lieux : théâtre, hôtel, coworking). **Mises de côté** : on termine d'abord
-les points 2.1 et 2.2, puis on y reviendra.
+le point 2.2, puis on y reviendra.
 
 ### 2.5 Soutenance
 
-- Démo guidée pour le jury (parcours prêt : trottoir → entrée → créneau → planning → s'asseoir →
-  réserver → agenda), avec un réglage de qualité pour les machines lentes.
+- Démo pour le jury, parcours prêt : arrivée (laisser jouer les 12 s) → visite guidée → « M'asseoir
+  ici » → réserver → agenda ; puis plan de salle (P) et changement d'heure (midi / soir). Sur une machine
+  lente : `?quality=low`.
+- Le rendu n'a été mesuré que sur une Intel Iris Xe (28 à 38 images/s le soir en qualité haute) : à
+  vérifier sur la machine de la soutenance.
 
 ### 2.6 À vérifier ou à nettoyer
 
@@ -122,6 +150,10 @@ les points 2.1 et 2.2, puis on y reviendra.
   [docs/MIGRATION_R160_R187.md](docs/MIGRATION_R160_R187.md) (qui décrit encore le « WebGPU
   obligatoire » d'avant la route WebGL2 pour casque).
 - En-têtes `@author` : vérifier que chaque fichier porte le bon auteur.
+- Reste de l'ancienne mezzanine, sans effet mais à retirer : `LEVELS.MEZZANINE` et `MEZZANINE_Y`
+  ([src/world/layout.mjs](src/world/layout.mjs)), le seuil d'étage de
+  [src/interaction/walk-mode.mjs](src/interaction/walk-mode.mjs), le paramètre `level` ignoré de
+  `surfaceHeightAt`.
 
 ---
 

@@ -12,6 +12,7 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 
+import { dressXrEntry } from '../ui/declutter.mjs';
 import { VR_SESSION_INIT } from './session-config.mjs';
 
 /** Couleurs du rayon : neutre, survol d'une table, téléportation. */
@@ -31,7 +32,7 @@ export function setupControllers(renderer, scene) {
     optionalFeatures: [...VR_SESSION_INIT.optionalFeatures],
   };
   const button = VRButton.createButton(renderer, sessionInit);
-  document.body.appendChild(button);
+  document.body.appendChild(dressXrEntry(button));
 
   const controllerModels = new XRControllerModelFactory();
   const handModels = new XRHandModelFactory();

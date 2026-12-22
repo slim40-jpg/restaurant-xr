@@ -1,151 +1,188 @@
 /**
  * @file    src/world/tableware.mjs
- * @brief   Couverts et signes de service disposés sur chaque table du plan de salle.
+ * @brief   Art de la table : couverts dressés sur chaque table, photophore allumé, soliflore.
  * @author  Slim Selmi — Développement 3D / WebXR
  * @date    2026-11-11
- * @role    Donne l'impression d'un service dressé sans déplacer tables, chaises ni lampes.
+ * @role    Une table de luxe se lit à son dressage : assiette de présentation dorée, assiette blanche,
+ *          serviette lie-de-vin, fourchette et couteau, verre à vin à pied et gobelet ; un photophore sur
+ *          chaque table, un soliflore sur les grandes. Tout est posé au ras du plateau (0,77 m) et
+ *          instancié : une pièce = un appel de dessin pour toute la salle (environ 15 au lieu de 220).
+ *          Le centre des grandes tables reste libre pour le plat partagé (people/table-life.mjs).
  */
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 
 import { LEVEL_HEIGHT, PALETTE, TABLE_CATALOGUE } from './layout.mjs';
+import { MATERIALS as LX } from './materials.mjs';
+import { TABLE_TOP_Y, tableTop } from './seat-layout.mjs';
+import { lathe } from './shapes.mjs';
 
-/** Altitude du dessus de table (nappe comprise). */
-const SURFACE_Y = 0.8;
-
+const standard = (options) => new THREE.MeshStandardMaterial(options);
 /** Matériaux partagés par toute la vaisselle. */
 const MAT = {
-  ceramic: new THREE.MeshStandardMaterial({ color: PALETTE.CREAM, roughness: 0.45 }),
-  glass: new THREE.MeshStandardMaterial({
-    color: 0xd7e6ea,
-    roughness: 0.1,
+  charger: LX.brass,
+  plate: standard({ color: 0xf6f3ec, roughness: 0.28 }),
+  napkin: standard({ color: 0x6b1f24, roughness: 0.95 }),
+  steel: standard({ color: 0xd7dbde, roughness: 0.22, metalness: 1 }),
+  wine: standard({
+    color: 0xe4eef0,
+    roughness: 0.05,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.32,
+    side: THREE.DoubleSide,
+    depthWrite: false,
   }),
-  napkin: new THREE.MeshStandardMaterial({ color: 0xf7f2e7, roughness: 0.9 }),
-  menu: new THREE.MeshStandardMaterial({ color: 0xece0cb, roughness: 0.85 }),
-  ink: new THREE.MeshBasicMaterial({ color: 0x2a2622 }),
-  brass: new THREE.MeshStandardMaterial({ color: PALETTE.BRASS, roughness: 0.35, metalness: 0.8 }),
+  votive: standard({ color: 0xd99a4e, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false }),
+  wax: standard({ color: PALETTE.CREAM, roughness: 0.6 }),
+  stem: standard({ color: 0x3f6a32, roughness: 0.8 }),
+  bloom: standard({ color: 0xffffff, roughness: 0.6 }),
   flame: new THREE.MeshBasicMaterial({ color: 0xffa24d }),
 };
 // Repère pour src/render/flames.mjs : en WebGPU, ce matériau est remplacé par la flamme WGSL.
 MAT.flame.userData.flame = true;
 
-/** Géométries partagées par les 54 couverts. */
+/** Géométries partagées : profils tournés pour l'assiette, le verre à pied et le vase. */
 const GEO = {
-  plate: new THREE.CylinderGeometry(0.14, 0.14, 0.012, 20),
-  glass: new THREE.CylinderGeometry(0.035, 0.035, 0.11, 12),
-  napkin: new THREE.BoxGeometry(0.18, 0.01, 0.12),
-  panel: new THREE.BoxGeometry(0.2, 0.16, 0.006),
-  ink: new THREE.BoxGeometry(0.15, 0.008, 0.002),
-  candleBase: new THREE.CylinderGeometry(0.03, 0.035, 0.05, 10),
-  candle: new THREE.CylinderGeometry(0.012, 0.012, 0.07, 8),
-  flame: new THREE.ConeGeometry(0.018, 0.05, 8),
+  charger: new THREE.CylinderGeometry(0.155, 0.155, 0.006, 40),
+  // Du bord vers le centre : LatheGeometry oriente alors la face visible (et sa normale) vers le haut.
+  plate: lathe([0.13, 0.016, 0.124, 0.013, 0.1, 0.006, 0.08, 0.002, 0, 0.002], 36),
+  napkin: new THREE.BoxGeometry(0.075, 0.012, 0.15),
+  fork: new THREE.BoxGeometry(0.014, 0.004, 0.18),
+  knife: new THREE.BoxGeometry(0.016, 0.004, 0.2),
+  wine: lathe(
+    [
+      0, 0, 0.032, 0, 0.032, 0.003, 0.004, 0.007, 0.004, 0.09, 0.014, 0.1, 0.032, 0.125, 0.037, 0.16, 0.033,
+      0.2,
+    ],
+    18
+  ),
+  tumbler: new THREE.CylinderGeometry(0.034, 0.03, 0.1, 16, 1, true),
+  votive: new THREE.CylinderGeometry(0.036, 0.036, 0.075, 16, 1, true),
+  wax: new THREE.CylinderGeometry(0.026, 0.026, 0.04, 14),
+  flame: new THREE.ConeGeometry(0.012, 0.035, 8),
+  vase: lathe([0, 0, 0.022, 0, 0.024, 0.02, 0.016, 0.1, 0.012, 0.13], 14),
+  stalk: new THREE.CylinderGeometry(0.003, 0.003, 0.16, 5),
+  bloom: new THREE.SphereGeometry(0.026, 10, 8),
 };
-
-/** Ajoute un maillage partagé positionné à un groupe parent. */
-function addMesh(parent, geometry, material, x, y, z) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
+/** Pièces qui partagent le matériau d'une autre. */
+const SHARED = { fork: 'steel', knife: 'steel', tumbler: 'wine', vase: 'wine', stalk: 'stem' };
+const BLOOMS = [0xa3202c, 0xf2ece2, 0xd98a9a];
 
 /**
- * Calcule la position locale de chaque couvert en réutilisant la disposition des chaises.
+ * Places autour d'une table : centre de l'assiette, direction vers le centre (le convive y fait face).
  * @param {{ capacity: number, shape: string }} entry Entrée du plan de salle.
- * @returns {Array<{ px: number, pz: number, tx: number, tz: number, ix: number, iz: number, limitX?: number }>}
- *   Positions d'assiette, tangente et direction vers le centre.
+ * @returns {Array<{ px: number, pz: number, ix: number, iz: number, limitX?: number }>} Couverts dans le
+ *   repère de la table ; `limitX` borne la serviette au plateau des tables rectangulaires.
  */
-function seatLayout(entry) {
+export function coverLayout(entry) {
   const { capacity, shape } = entry;
-  const seats = [];
-
   if (shape === 'rect') {
     const halfLength = capacity >= 6 ? 1.0 : 0.8;
-    const halfBreadth = 0.45;
     const perSide = Math.max(1, Math.ceil(capacity / 2));
     const spacing = perSide > 1 ? (halfLength * 2 - 0.4) / (perSide - 1) : 0;
-    let placed = 0;
-    for (let i = 0; i < perSide && placed < capacity; i += 1) {
-      const lx = perSide > 1 ? -halfLength + 0.2 + i * spacing : 0;
+    const seats = [];
+    for (let i = 0; i < perSide; i += 1) {
       for (const side of [1, -1]) {
-        if (placed >= capacity) break;
-        seats.push({
-          px: lx,
-          pz: side * (halfBreadth - 0.18),
-          tx: 1,
-          tz: 0,
-          ix: 0,
-          iz: -side,
-          limitX: halfLength - 0.12,
-        });
-        placed += 1;
+        if (seats.length >= capacity) break;
+        const px = perSide > 1 ? -halfLength + 0.2 + i * spacing : 0;
+        seats.push({ px, pz: side * 0.27, ix: 0, iz: -side, limitX: halfLength - 0.045 });
       }
     }
     return seats;
   }
-
-  const radius = capacity >= 6 ? 0.75 : capacity >= 4 ? 0.55 : 0.4;
-  const offset = Math.PI / capacity;
-  for (let i = 0; i < capacity; i += 1) {
-    const angle = offset + (i / capacity) * Math.PI * 2;
-    const ca = Math.cos(angle);
-    const sa = Math.sin(angle);
-    seats.push({ px: ca * (radius - 0.18), pz: sa * (radius - 0.18), tx: -sa, tz: ca, ix: -ca, iz: -sa });
-  }
-  return seats;
-}
-
-/** Pose assiette, serviette pliée et verre devant une chaise. */
-function addCover(group, seat) {
-  addMesh(group, GEO.plate, MAT.ceramic, seat.px, SURFACE_Y + 0.006, seat.pz);
-
-  const napkinX = seat.px + seat.tx * 0.18;
-  const clampedX = seat.limitX ? Math.max(-seat.limitX, Math.min(seat.limitX, napkinX)) : napkinX;
-  addMesh(group, GEO.napkin, MAT.napkin, clampedX, SURFACE_Y + 0.005, seat.pz + seat.tz * 0.18);
-
-  const glassX = seat.px - seat.tx * 0.15 + seat.ix * 0.05;
-  const glassZ = seat.pz - seat.tz * 0.15 + seat.iz * 0.05;
-  addMesh(group, GEO.glass, MAT.glass, glassX, SURFACE_Y + 0.055, glassZ);
-}
-
-/** Chevalet de menu : deux panneaux inclinés en V avec une ligne d'encre suggérée. */
-function addMenu(group) {
-  const easel = new THREE.Group();
-  easel.position.set(0, SURFACE_Y, 0);
-  [-1, 1].forEach((side) => {
-    const panel = addMesh(easel, GEO.panel, MAT.menu, 0, 0.08, side * 0.025);
-    panel.rotation.x = side * 0.3;
-    addMesh(panel, GEO.ink, MAT.ink, 0, 0.015, 0.004);
+  const radius = tableTop(entry).halfLength - 0.18;
+  return Array.from({ length: capacity }, (_, i) => {
+    const angle = Math.PI / capacity + (i / capacity) * Math.PI * 2;
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    return { px: c * radius, pz: s * radius, ix: -c, iz: -s };
   });
-  group.add(easel);
-}
-
-/** Bougeoir de table : pied laiton, bougie crème et flamme émissive. */
-function addCandle(group) {
-  addMesh(group, GEO.candleBase, MAT.brass, -0.16, SURFACE_Y + 0.025, 0.02);
-  addMesh(group, GEO.candle, MAT.napkin, -0.16, SURFACE_Y + 0.085, 0.02);
-  addMesh(group, GEO.flame, MAT.flame, -0.16, SURFACE_Y + 0.145, 0.02);
 }
 
 /**
- * Crée le groupe des couverts de toutes les tables du plan.
- * @returns {THREE.Group} Assiettes, verres, serviettes, menus et bougeoirs des trois niveaux.
+ * Photophore et soliflore : au centre d'une table de deux, sinon entre deux couverts (le centre des
+ * grandes tables accueille la paella partagée et ses accompagnements).
+ * @param {{ capacity: number, shape: string }} entry Entrée du plan.
+ * @returns {{ candle: number[], vase: number[]|null }} Positions [x, z] dans le repère de la table.
+ */
+export function centrepieces(entry) {
+  const { isRect, halfLength } = tableTop(entry);
+  if (isRect) return { candle: [halfLength - 0.15, 0], vase: [-halfLength + 0.15, 0] };
+  if (entry.capacity <= 2) return { candle: [0, 0], vase: null };
+  return { candle: [halfLength * 0.5, 0], vase: [-halfLength * 0.5, 0] };
+}
+
+/** Collecte les poses d'une pièce, puis la construit en un seul maillage instancié. */
+function createBatches() {
+  const batches = new Map();
+  const local = new THREE.Object3D();
+  return {
+    add(key, frame, [x, y, z], yaw = 0, tilt = 0) {
+      local.position.set(x, y, z);
+      local.rotation.set(tilt, yaw, 0);
+      local.updateMatrix();
+      if (!batches.has(key)) batches.set(key, []);
+      batches.get(key).push(local.matrix.clone().premultiply(frame));
+    },
+    build(group) {
+      for (const [key, matrices] of batches) {
+        const mesh = new THREE.InstancedMesh(GEO[key], MAT[SHARED[key] ?? key], matrices.length);
+        matrices.forEach((matrix, i) => {
+          mesh.setMatrixAt(i, matrix);
+          if (key === 'bloom') mesh.setColorAt(i, new THREE.Color(BLOOMS[i % BLOOMS.length]));
+        });
+        mesh.name = `tableware-${key}`;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+    },
+  };
+}
+
+/** Dresse un couvert : présentation, assiette, serviette, fourchette, couteau, verres. */
+function setCover(batches, frame, { px, pz, ix, iz, limitX = Infinity }) {
+  const yaw = Math.atan2(ix, iz);
+  const [lx, lz] = [iz, -ix]; // main gauche du convive
+  const at = (left, ahead, y) => [px + lx * left + ix * ahead, TABLE_TOP_Y + y, pz + lz * left + iz * ahead];
+  batches.add('charger', frame, at(0, 0, 0.003));
+  batches.add('plate', frame, at(0, 0, 0.006));
+  const napkin = at(0.21, 0, 0.006);
+  napkin[0] = Math.max(-limitX, Math.min(limitX, napkin[0]));
+  batches.add('napkin', frame, napkin, yaw);
+  batches.add('fork', frame, at(0.165, 0, 0.002), yaw);
+  batches.add('knife', frame, at(-0.165, 0, 0.002), yaw);
+  batches.add('wine', frame, at(-0.09, 0.17, 0), yaw);
+  batches.add('tumbler', frame, at(-0.17, 0.12, 0.05), yaw);
+}
+
+/**
+ * Crée la vaisselle de toutes les tables du plan.
+ * @returns {THREE.Group} Pièces instanciées et flammes des photophores (une par table).
  */
 export function createTableware() {
   const tableware = new THREE.Group();
-  TABLE_CATALOGUE.forEach((entry, index) => {
-    const group = new THREE.Group();
-    group.position.set(entry.x, LEVEL_HEIGHT[entry.level], entry.z);
-    group.rotation.y = entry.rotation;
-    seatLayout(entry).forEach((seat) => {
-      addCover(group, seat);
-    });
-    if (index % 3 === 0) addMenu(group);
-    if (entry.zone === 'banquette' || entry.zone === 'corner') addCandle(group);
-    tableware.add(group);
+  tableware.name = 'tableware';
+  const batches = createBatches();
+  const frame = new THREE.Matrix4();
+  const place = new THREE.Object3D();
+  TABLE_CATALOGUE.forEach((entry) => {
+    place.position.set(entry.x, LEVEL_HEIGHT[entry.level], entry.z);
+    place.rotation.set(0, entry.rotation, 0);
+    place.updateMatrix();
+    frame.copy(place.matrix);
+    coverLayout(entry).forEach((cover) => setCover(batches, frame, cover));
+
+    const { candle, vase } = centrepieces(entry);
+    batches.add('votive', frame, [candle[0], TABLE_TOP_Y + 0.0375, candle[1]]);
+    batches.add('wax', frame, [candle[0], TABLE_TOP_Y + 0.02, candle[1]]);
+    const flame = new THREE.Mesh(GEO.flame, MAT.flame);
+    flame.position.set(candle[0], TABLE_TOP_Y + 0.058, candle[1]).applyMatrix4(frame);
+    tableware.add(flame);
+    if (vase) {
+      batches.add('vase', frame, [vase[0], TABLE_TOP_Y, vase[1]]);
+      batches.add('stalk', frame, [vase[0], TABLE_TOP_Y + 0.15, vase[1]]);
+      batches.add('bloom', frame, [vase[0], TABLE_TOP_Y + 0.235, vase[1]]);
+    }
   });
+  batches.build(tableware);
   return tableware;
 }

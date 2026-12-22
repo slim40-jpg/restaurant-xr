@@ -7,7 +7,38 @@
  */
 
 import { createRng } from '../world/people/rng.mjs';
-import { bandpass } from './ambience.mjs';
+
+/**
+ * Filtre passe-bande biquadratique (RBJ), appliqué en place.
+ * @param {Float32Array} data Signal.
+ * @param {number} sampleRate Fréquence d'échantillonnage.
+ * @param {number} freq Fréquence centrale.
+ * @param {number} q Facteur de qualité.
+ * @returns {Float32Array} Le signal filtré.
+ */
+export function bandpass(data, sampleRate, freq, q) {
+  const w = (2 * Math.PI * freq) / sampleRate;
+  const alpha = Math.sin(w) / (2 * q);
+  const a0 = 1 + alpha;
+  const b0 = alpha / a0;
+  const b2 = -alpha / a0;
+  const a1 = (-2 * Math.cos(w)) / a0;
+  const a2 = (1 - alpha) / a0;
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    const x = data[i];
+    const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    data[i] = y;
+  }
+  return data;
+}
 
 /** Bruit blanc. */
 export function noise(n, rng) {

@@ -122,3 +122,15 @@ export function railLoop(w, d, r, thickness = 0.022) {
   const curve = new THREE.CatmullRomCurve3(points, true);
   return new THREE.TubeGeometry(curve, 160, thickness, 8, true);
 }
+
+/**
+ * Solide de révolution à partir d'un profil à plat [r0, y0, r1, y1, …] : assiettes, verres, vases.
+ * @param {number[]} flat Couples (rayon, hauteur) du bas vers le haut.
+ * @param {number} segments Segments autour de l'axe.
+ * @returns {THREE.LatheGeometry} Géométrie tournée autour de Y.
+ */
+export function lathe(flat, segments) {
+  const points = [];
+  for (let i = 0; i < flat.length; i += 2) points.push(new THREE.Vector2(flat[i], flat[i + 1]));
+  return new THREE.LatheGeometry(points, segments);
+}

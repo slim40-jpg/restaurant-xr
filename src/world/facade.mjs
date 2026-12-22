@@ -147,7 +147,8 @@ export function createFacade() {
   addAwning(group, 3.6);
 
   const sign = makeEnamel('EL NACIONAL');
-  sign.position.set(DOOR.x, 4.6, Z + 0.1);
+  // Devant l'enduit (face avant à Z + 0,10) : au même plan, les deux se disputaient la profondeur.
+  sign.position.set(DOOR.x, 4.6, Z + 0.13);
   group.add(sign);
 
   addWallLantern(group, DOOR.x - 2.4);

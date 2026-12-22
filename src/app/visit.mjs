@@ -11,12 +11,16 @@ import * as THREE from 'three';
 import { enablePointerSelection } from '../interaction/pointer.mjs';
 import { createSeatPreview } from '../interaction/seat-preview.mjs';
 import { createWalkMode } from '../interaction/walk-mode.mjs';
+import { formatSlot } from '../net/slots.mjs';
+import { fadeHintLater } from '../ui/declutter.mjs';
 import { createSeatHud } from '../ui/seat-hud.mjs';
 import { toast } from '../ui/toast.mjs';
 import { createWelcome } from '../ui/welcome.mjs';
 import { LEVELS } from '../world/layout.mjs';
 import { walkObstacleColliders } from '../world/people/nav-obstacles.mjs';
 import { WALK_COLLIDERS, surfaceHeightAt } from '../world/walkable.mjs';
+import { createArrival } from './arrival.mjs';
+import { createTour } from './tour.mjs';
 
 /** Point d'apparition : sur le trottoir, face à la porte d'entrée. */
 export const VISIT_START = Object.freeze({ x: 7.2, z: 12.6, yaw: 0 });
@@ -25,11 +29,13 @@ export const VISIT_START = Object.freeze({ x: 7.2, z: 12.6, yaw: 0 });
  * Crée la visite.
  * @param {{ renderer: object, camera: THREE.Camera, container: HTMLElement, tablesGroup: THREE.Group,
  *   life: { doors: object, startSound: () => Promise<void> }, pickTable: (ray: THREE.Ray) => object|null,
- *   reserveTable: (table: object) => Promise<boolean> }} deps Dépendances.
- * @returns {{ walkMode: object, seatPreview: object, trySeat: (table: object) => void,
- *   update: (dt: number) => void }} Visite.
+ *   reserveTable: (table: object) => Promise<boolean>, slot: () => { date: string, time: string },
+ *   partySize: () => number, openTable: (table: object) => void, toolbar: HTMLElement }} deps Dépendances.
+ * @returns {{ walkMode: object, seatPreview: object, arrival: object, tour: object,
+ *   trySeat: (table: object) => void, update: (dt: number) => void }} Visite.
  */
-export function createVisit({ renderer, camera, container, tablesGroup, life, pickTable, reserveTable }) {
+export function createVisit(deps) {
+  const { renderer, camera, container, tablesGroup, life, pickTable, reserveTable } = deps;
   const walkMode = createWalkMode({
     camera,
     domElement: container,
@@ -58,7 +64,24 @@ export function createVisit({ renderer, camera, container, tablesGroup, life, pi
     },
   });
 
+  const getTables = () => tablesGroup.children.map((child) => child.userData);
+  const caption = () => formatSlot(deps.slot()).replace(/^./, (c) => c.toUpperCase());
+  const arrival = createArrival({ camera, walkMode, caption });
+  const tour = createTour({
+    camera,
+    walkMode,
+    toolbar: deps.toolbar,
+    getTables,
+    partySize: () => deps.partySize(),
+    timeLabel: () => deps.slot().time.replace(':', 'h'),
+    onSeat: (table) => trySeat(table),
+    onOpenTable: (table) => deps.openTable(table),
+  });
+  const startHintTimer = fadeHintLater(document.getElementById('nav-hint'));
+
   renderer.xr.addEventListener('sessionstart', () => {
+    arrival.skip();
+    tour.stop();
     seatPreview.leave();
     walkMode.disable();
   });
@@ -79,6 +102,7 @@ export function createVisit({ renderer, camera, container, tablesGroup, life, pi
     domElement: container,
     camera,
     select: (ray) => {
+      if (arrival.playing() || tour.active()) return;
       const door = pickDoor(ray);
       if (seatPreview.active()) {
         if (door) life.doors.toggle(door);
@@ -93,23 +117,35 @@ export function createVisit({ renderer, camera, container, tablesGroup, life, pi
     },
   });
 
+  // Plan large de la rue derrière la carte d'accueil, puis l'entrée par la porte.
+  arrival.idle();
   createWelcome({
     onEnter: (withSound) => {
       soundWanted = withSound;
       if (withSound) void life.startSound();
+      arrival.play(() => {
+        startHintTimer();
+        tour.invite();
+      });
     },
   });
+
+  /** S'asseoir à une table (depuis sa fiche) ; le son démarre si le client l'a accepté. */
+  function trySeat(table) {
+    tour.stop();
+    if (!seatPreview.enter(table.id))
+      toast('Toutes les chaises de cette table sont prises.', { tone: 'error' });
+    else if (soundWanted) void life.startSound();
+  }
 
   return {
     walkMode,
     seatPreview,
-    /** S'asseoir à une table (depuis sa fiche) ; le son démarre si le client l'a accepté. */
-    trySeat(table) {
-      if (!seatPreview.enter(table.id))
-        toast('Toutes les chaises de cette table sont prises.', { tone: 'error' });
-      else if (soundWanted) void life.startSound();
-    },
+    arrival,
+    tour,
+    trySeat,
     update(dt) {
+      if (arrival.update(dt) || tour.update(dt)) return;
       if (seatPreview.active()) seatPreview.update(dt);
       else if (walkMode.isEnabled()) walkMode.update(dt);
     },

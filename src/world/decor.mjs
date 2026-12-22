@@ -8,7 +8,8 @@
 
 import * as THREE from 'three/webgpu';
 
-import { addClock, addPlant, makeBoard } from './decor-details.mjs';
+import { addClock, makeBoard } from './decor-details.mjs';
+import { MATURATION_CASE } from './floor-plan.mjs';
 import { ROOM_LAYOUT } from './layout.mjs';
 import { MATERIALS as LX } from './materials.mjs';
 import { softBox } from './shapes.mjs';
@@ -102,37 +103,26 @@ export function createDecor() {
   const group = new THREE.Group();
   group.name = 'decor';
 
-  // Appliques : mur du fond, puis mur est.
+  // Appliques : mur du fond, puis au-dessus de la vitrine de maturation (mur est).
   [-8, -5.4, -2, 1].forEach((x) => {
     addSconce(group, x, 2.65, -HALF_D + 0.16, 0);
   });
-  [-5, -2, 6].forEach((z) => {
-    addSconce(group, HALF_W - 0.16, 2.65, z, 1);
-  });
+  addSconce(group, HALF_W - 0.16, 2.65, MATURATION_CASE.z, 1);
 
   // Lanternes au-dessus des trois îlots de bar.
   [-6, 0, 6].forEach((x) => {
     addLantern(group, x, 3.2, -2.6);
   });
 
-  // Plantes dans les angles libres.
-  [
-    [-10.1, -6.2],
-    [10.1, -6.3],
-    [-10.2, 6.2],
-    [10.2, 6.5],
-  ].forEach(([x, z]) => {
-    addPlant(group, x, z);
-  });
-
-  // Ardoises : une à l'entrée, une près du bar.
+  // Ardoises : la carte sur le mur d'entrée, entre l'accueil et la porte ; le plat du jour
+  // sur la verrière, hors de la paroi courbe.
   const menu = makeBoard('MENU', ['Tapas frías', 'Arroces y brasa', 'Postres']);
-  menu.position.set(HALF_W - 0.16, 2.1, 6.4);
-  menu.rotation.y = -Math.PI / 2;
+  menu.position.set(5.3, 2.1, HALF_D - 0.16);
+  menu.rotation.y = Math.PI;
   group.add(menu);
 
   const daily = makeBoard('PLAT DU JOUR', ['Arroz negro', '26,50 €', 'Vermut 6,50 €']);
-  daily.position.set(-HALF_W + 0.18, 2.2, 4.6);
+  daily.position.set(-HALF_W + 0.18, 2.2, 3.1);
   daily.rotation.y = Math.PI / 2;
   group.add(daily);
 
