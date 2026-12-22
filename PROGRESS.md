@@ -2,7 +2,7 @@
 
 | Champ                | Valeur                                                             |
 | -------------------- | ------------------------------------------------------------------ |
-| Dernière mise à jour | 19/12/2026                                                         |
+| Dernière mise à jour | 22/12/2026                                                         |
 | Gel du code          | 05/01/2027, 12h59                                                  |
 | Soutenance           | 06/01/2027                                                         |
 | Pour démarrer        | [README.md](README.md) · `npm ci` · `npm run dev` → `http://localhost:8000/?demo` |
@@ -27,6 +27,13 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
 - Plan de salle vu du dessus (bouton, touche P, `?plan`) : statut de chaque table au créneau, recoloré en
   direct quand l'heure change, fiche de table en un clic.
+- Arrivée cinématique (22/12) : plan large de la rue derrière la carte d'accueil, puis entrée par le
+  jardin et la porte (12 s, Échap pour passer). Visite guidée en six étapes qui finit devant la meilleure
+  table libre du créneau (« M'asseoir ici »). `prefers-reduced-motion` : ni travelling, ni glissé.
+- Écran épuré : filtres repliables sous le créneau, aide qui s'efface au premier pas, boutons VR/AR
+  masqués quand le navigateur ne sert pas l'immersion.
+- Tables dressées : couvert complet par place (assiette de présentation, serviette, verres), bougie sur
+  chaque table, fleurs sur les tables de 4 et plus ; tout est instancié (13 maillages).
 
 ### Réservation
 
@@ -56,6 +63,10 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - XR : VR (manettes, mains, haptique, téléportation, couche WebXR), AR (hit-test, ancres, plans,
   profondeur, lumière). Sur un casque sans `XRGPUBinding`, le rendu passe sur le backend WebGL2 du même
   renderer (affiché par le badge).
+- Lumière du soir (22/12) : GTAO, bloom, vignette, halos sous les tables, ombres des petits objets
+  coupées, ombre du soleil à 10 Hz, qualité qui baisse seule sous 28 images/s (`?quality=low|high` pour
+  forcer). Mesures : [`scripts/measure-look.mjs`](scripts/measure-look.mjs).
+- La ville (22/12) : immeubles aux fenêtres allumées, réverbères, voitures, ciel de l'heure (étoiles, lune).
 - PWA installable et hors-ligne, CSP stricte, serveur de développement durci.
 - Plan de salle sans chevauchement (22/12) : aucune table, chaise, plante ou vitrine dans un mur, une
   paroi courbe, une colonne, la banquette ou un îlot. Tables de banquette poussées contre l'assise (les
@@ -64,7 +75,7 @@ Mettez-le à jour à la fin de chaque séance de travail.
   [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs) ; deux contrôles empêchent le retour du
   problème : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) (plan, en CI) et
   [`tests/e2e/layout.spec.mjs`](tests/e2e/layout.spec.mjs) (maillages réels de la scène).
-- Tests : 87 unitaires, 18 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
+- Tests : 126 unitaires, 31 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
   Actions (qualité, unitaires Node 22/24, e2e). Les 3 parcours en casque émulé sont **ignorés en CI**
   (pas de GPU sur les serveurs GitHub : la page se fige) et se lancent en local avec `npm run test:e2e`.
 
@@ -108,6 +119,8 @@ Objectif : le gérant (rôle `admin`) organise son personnel.
 - E-mail de confirmation (Edge Function Supabase) et rappel la veille.
 - Liste d'attente quand une table est prise, demandes particulières (anniversaire, allergies).
 - Mot de passe oublié sur l'écran de connexion.
+- Chevalet *RESERVADO* avec l'heure de la réservation : demande que `fetchStates` (src/net) renvoie
+  l'heure de début, pas seulement le statut.
 
 ### 2.4 Plus tard, si le temps le permet
 
@@ -118,8 +131,11 @@ le point 2.2, puis on y reviendra.
 
 ### 2.5 Soutenance
 
-- Démo guidée pour le jury (parcours prêt : trottoir → entrée → plan de salle → créneau → planning →
-  s'asseoir → réserver → agenda), avec un réglage de qualité pour les machines lentes.
+- Démo pour le jury, parcours prêt : arrivée (laisser jouer les 12 s) → visite guidée → « M'asseoir
+  ici » → réserver → agenda ; puis plan de salle (P) et changement d'heure (midi / soir). Sur une machine
+  lente : `?quality=low`.
+- Le rendu n'a été mesuré que sur une Intel Iris Xe (28 à 38 images/s le soir en qualité haute) : à
+  vérifier sur la machine de la soutenance.
 
 ### 2.6 À vérifier ou à nettoyer
 

@@ -106,3 +106,37 @@ Aucun échantillon saturé à aucune place ; le limiteur ne travaille pas en ré
   masqué ; une étiquette par table, à la couleur de son statut ; légende, créneau, retour exact à la vue
   d'avant. Le test e2e a révélé un vrai défaut de mise en page : à 1280 px, le bouton passait sous le
   bouton « AR » de three.js. Il est désormais posé au-dessus de la barre d'ambiance.
+
+---
+
+## Séance du soir — refonte visuelle en quatre jalons
+
+### Prompts
+
+> ok before we start looking to other backend part i think we can make the design even better and better , so use your skills and if you need anoher skills for the 3d you can install it and use it for this work , try to make it more annd mroe realistic and have a value and make sure to develope mroe the user experience , also you can add new details in the decore and the way you prensete the restaurent , because as i see i think it still miss somethign to compelte the experience .
+
+> ok do the milestone all at ones and when you finish i will do all the test .
+
+### Décisions
+
+- Aucune dépendance ajoutée, aucun modèle externe : la référence est three r187 installé.
+- Pas de personnages « réalistes » (licences, poids du cache hors-ligne).
+- Quatre jalons, un commit chacun : lumière et rendu ; la vue sur la ville ; les tables dressées ;
+  l'arrivée (entrée cinématique, visite guidée, écran épuré).
+
+### Mesures et vérifications
+
+| Vue (même place) | Dîner : moyenne / 10ᵉ centile | Déjeuner : moyenne / 10ᵉ centile |
+| --- | --- | --- |
+| Salle — avant | 112 / 32 | 153 / 55 |
+| Salle — après | 78 / 20 | 137 / 47 |
+| Tablée — avant | 82 / 33 | 117 / 59 |
+| Tablée — après | 55 / 11 | 103 / 37 |
+
+- Images par seconde (Intel Iris Xe, salle, soir) : 20 avant, 28 à 38 après ; 306 petits objets ne
+  projettent plus d'ombre, la vaisselle instanciée tient en 13 maillages.
+- Défauts trouvés par les tests et corrigés : assiettes invisibles (profil de révolution tourné vers le
+  bas), plats 3 cm au-dessus du plateau, enseigne en conflit de profondeur avec le bandeau, un réverbère
+  sur la chaussée, la pose finale de la visite dans un îlot de bar (T01), un trajet sous la lampe de T12.
+- Trajets de caméra échantillonnés tous les 5 cm de temps contre murs, haies, colonnes et suspensions
+  ([`tests/unit/showcase.test.mjs`](../../tests/unit/showcase.test.mjs)).

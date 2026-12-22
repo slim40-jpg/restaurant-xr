@@ -10,7 +10,7 @@ const browser = await chromium.launch({
   channel: 'chrome',
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
 page.on('console', (m) => m.type() === 'error' && console.log('[console]', m.text()));
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 for (const view of views) {

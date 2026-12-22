@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '12dc77d2c712',
+  version: 'e1dc71f09b6e',
   files: [
     './',
     './index.html',
@@ -9,9 +9,12 @@ self.RXR_PRECACHE = {
     './icons/icon-192.png',
     './icons/icon-512-maskable.png',
     './icons/icon-512.png',
+    './src/app/arrival.mjs',
     './src/app/booking.mjs',
     './src/app/living-restaurant.mjs',
     './src/app/plan-view.mjs',
+    './src/app/tour-route.mjs',
+    './src/app/tour.mjs',
     './src/app/visit.mjs',
     './src/app/xr-wiring.mjs',
     './src/audio/ambience.mjs',
@@ -32,6 +35,7 @@ self.RXR_PRECACHE = {
     './src/core/supabase-client.mjs',
     './src/core/viewport.mjs',
     './src/interaction/auth.mjs',
+    './src/interaction/camera-glide.mjs',
     './src/interaction/doors.mjs',
     './src/interaction/first-person.mjs',
     './src/interaction/highlight.mjs',
@@ -70,6 +74,8 @@ self.RXR_PRECACHE = {
     './src/ui/auth-panel.mjs',
     './src/ui/backend-badge.mjs',
     './src/ui/booking-confirmation.mjs',
+    './src/ui/cinema.mjs',
+    './src/ui/declutter.mjs',
     './src/ui/escape-html.mjs',
     './src/ui/logout.mjs',
     './src/ui/menu-list.mjs',
@@ -84,6 +90,7 @@ self.RXR_PRECACHE = {
     './src/ui/table-card.mjs',
     './src/ui/table-day-view.mjs',
     './src/ui/toast.mjs',
+    './src/ui/tour-card.mjs',
     './src/ui/webgpu-gate.mjs',
     './src/ui/welcome.mjs',
     './src/world/arcature.mjs',
@@ -154,5 +161,6 @@ self.RXR_PRECACHE = {
     './src/xr/table-ray.mjs',
     './src/xr/vr-input.mjs',
     './styles/app.css',
+    './styles/showcase.css',
   ],
 };

@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-97%20unitaires%20%C2%B7%2023%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-126%20unitaires%20%C2%B7%2031%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 > **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
@@ -56,8 +56,26 @@ Détail des commandes : [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## L'expérience du client
 
-On arrive **sur le trottoir, devant la porte**, comme un vrai client. Pas de vue « maquette » : on visite à
+On arrive **sur le trottoir d'en face**, comme un vrai client. Pas de vue « maquette » : on visite à
 hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avant de réserver**.
+
+|                                                              |                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------ |
+| ![L'arrivée, depuis la rue](docs/img/app-arrivee.png)        | ![La visite guidée](docs/img/app-visite.png)                 |
+| L'arrivée : la rue, le jardin, la porte qui s'ouvre, la salle. | La visite guidée finit devant une table libre du créneau.   |
+
+- **Une arrivée de cinéma (12 s, passable).** Derrière la carte d'accueil, la caméra glisse le long de la
+  rue la nuit : façades éclairées, réverbères, voitures. Au clic, elle traverse le jardin par le
+  portillon, attend que la porte s'ouvre, entre, et rend la main dans la salle. Bandes cinéma avec le
+  créneau du soir ; <kbd>Échap</kbd> ou « Passer l'entrée » à tout moment.
+- **Une visite guidée en six étapes.** L'accueil, le comptoir, le bar à huîtres, la grande salle, la
+  verrière, puis **la meilleure table libre pour votre groupe à l'heure choisie** : « M'asseoir ici » ou
+  « Voir sa fiche ». La caméra passe en arc au-dessus des convives et sous les suspensions (trajets
+  vérifiés contre les murs, haies et lampes en test unitaire). Flèches ◀ ▶, <kbd>Échap</kbd> pour quitter.
+- **Un écran calme.** Les filtres « Trouver une place » se replient sous le créneau, l'aide de navigation
+  s'efface au premier pas, et les boutons VR / AR n'apparaissent que si le navigateur sert l'immersion.
+- **Moins d'animations respecté.** Avec `prefers-reduced-motion`, pas de travelling : le visiteur
+  démarre devant la porte et la visite guidée passe d'un point de vue à l'autre en coupe franche.
 
 |                                                              |                                                              |
 | ------------------------------------------------------------ | ------------------------------------------------------------ |
@@ -193,6 +211,16 @@ La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
   ([`render/glsl-library.mjs`](src/render/glsl-library.mjs)) ne servent que sur le backend WebGL2 d'un casque.
 - **Flammes de bougies** ([`render/flames.mjs`](src/render/flames.mjs)) : le matériau des flammes est
   remplacé par un shader de flamme WGSL.
+- **Lumière du soir sculptée** ([`render/look.mjs`](src/render/look.mjs)) : chaîne de post-traitement
+  `RenderPipeline` avec occlusion ambiante GTAO (floutée, bornée), bloom, vignette et MSAA 4×. Le soir,
+  la salle est mesurée 43 à 47 % plus sombre que le midi (luminance moyenne) et ses ombres (10ᵉ
+  centile) 57 à 70 % plus profondes ([`scripts/measure-look.mjs`](scripts/measure-look.mjs)). Halos chauds sous chaque table.
+- **Budget de rendu** ([`render/budget.mjs`](src/render/budget.mjs)) : les petits objets ne projettent
+  plus d'ombre, l'ombre du soleil est recalculée à 10 Hz, et la qualité baisse d'elle-même (sans GTAO)
+  si la médiane descend sous 28 images/s. Couverts instanciés : 13 maillages pour toute la vaisselle.
+- **La ville autour** ([`world/city.mjs`](src/world/city.mjs)) : façades peintes en canvas avec fenêtres
+  allumées le soir, réverbères, voitures sur quatre voies, ciel de l'heure (étoiles, lune, halo de la
+  ville) en TSL. Tout est fusionné : moins de 20 maillages, aucun ne capte un clic.
 - **Particules en compute shader** ([`render/particles.mjs`](src/render/particles.mjs)) : la vapeur des
   assiettes et la poussière dans la lumière sont simulées sur GPU. Les buffers de stockage
   (`instancedArray`) sont mis à jour par `renderer.compute()` à chaque image, et les émetteurs suivent
@@ -204,11 +232,12 @@ La recette sur matériel réel (Quest 3, Android ARCore) est décrite dans
 
 ```
 index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
-             ├─ app/                    living-restaurant (foule, portes, effets, son), visit (marche, essai de place), xr-wiring
+             ├─ app/                    living-restaurant (foule, portes, effets, son), visit (marche, essai de place),
+             │                          arrival (entrée cinématique), tour (visite guidée), xr-wiring
              ├─ core/                   renderer WebGPU (route WebGL2 pour casque), scène, PWA, client Supabase
              ├─ world/                  salle El Nacional, mobilier, plan des 20 tables, zones praticables
              │   └─ people/             personnages, poses et gestes, A*, serveurs, convives, visiteurs
-             ├─ render/                 WGSL, flammes, particules compute
+             ├─ render/                 post-traitement (GTAO, bloom, vignette), budget, WGSL, flammes, compute
              ├─ audio/                  voix, bruitages du lieu, guitare générative, sources spatiales
              ├─ xr/                     VR : manettes, mains, haptique, téléportation, gestes, couche
              │   └─ ar/                 hit-test + ancres, plans, profondeur, lumière
@@ -230,7 +259,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 23 parcours dans un vrai navigateur (dont 3 en casque émulé)
+npm run test:e2e     # Playwright : 31 parcours dans un vrai navigateur (dont 3 en casque émulé)
 npm test             # unitaires + e2e
 ```
 
@@ -246,6 +275,12 @@ npm test             # unitaires + e2e
 | [`people-body`](tests/unit/people-body.test.mjs)              | un maillage et 14 os par personne, poids de peau, le coude plie la main et pas la tête, tenues peintes          |
 | [`booking`](tests/unit/booking.test.mjs)                      | services et chevauchement (2 h), salle d'un samedi soir vs un mardi midi, table réservable midi **et** soir, lumière de l'heure, fichier `.ics` |
 | [`table-day`](tests/unit/table-day.test.mjs)                  | une réservation tient 2 h, la suivante dès la fin, « à moi » vs un autre client, heures passées, inscription |
+| [`look`](tests/unit/look.test.mjs)                            | choix de qualité (images figées ignorées, verdict unique), ombres des petits objets coupées, ombre à 10 Hz, halos, jambon dans son emprise |
+| [`city`](tests/unit/city.test.mjs)                            | aucun immeuble sur la salle, le jardin ou la rue ; réverbères sur les trottoirs ; voitures dans leur voie ; ciel avant le plan lointain |
+| [`tableware`](tests/unit/tableware.test.mjs)                  | couverts posés à 0,77 m, un couvert par chaise sur le plateau, bougie et vase loin du centre, 13 maillages instanciés |
+| [`showcase`](tests/unit/showcase.test.mjs)                    | courbes de caméra, **trajets d'arrivée et de visite échantillonnés contre murs, haies et lampes**, table finale libre, boutons XR |
+| [`e2e/look`](tests/e2e/look.spec.mjs)                         | dîner plus sombre et plus contrasté que le déjeuner (pixels mesurés), rue éclairée dans la baie, qualité choisie |
+| [`e2e/arrival`](tests/e2e/arrival.spec.mjs)                   | entrée par la porte qui s'ouvre, Échap passe l'entrée, visite en six étapes jusqu'à une table libre puis assis, moins d'animations, filtres repliés, boutons XR |
 | [`e2e/xr`](tests/e2e/xr.spec.mjs)                             | casque Meta Quest 3 émulé (IWER) : backend WebGL2 choisi, session VR, gâchette sur une table → réservation       |
 | [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |

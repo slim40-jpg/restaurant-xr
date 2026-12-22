@@ -38,7 +38,7 @@ const SLOT = { date: '2026-12-26', time: '20:30' };
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(VIEWS);
 const server = createAppServer({ log: false }).listen(PORT);
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-webgpu'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
 page.on('pageerror', (error) => console.log('[pageerror]', error.message));
 
 await page.goto(`http://localhost:${PORT}/?demo&debug&slot=${SLOT.date}T${SLOT.time}`);

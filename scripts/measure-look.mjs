@@ -54,7 +54,7 @@ function luminance(page, png) {
 
 const server = createAppServer({ log: false }).listen(PORT);
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-webgpu'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
 await page.goto(`http://localhost:${PORT}/?demo&debug&slot=2026-12-26T20:30${QUERY}`);
 await page.locator('.welcome-silent').click();
 await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0, null, { timeout: 60_000 });

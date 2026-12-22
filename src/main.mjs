@@ -20,6 +20,7 @@ import { createHighlighter } from './interaction/highlight.mjs';
 import { createSelectionService } from './interaction/selection.mjs';
 import { createLook } from './render/look.mjs';
 import { createBackendBadge } from './ui/backend-badge.mjs';
+import { foldFilters } from './ui/declutter.mjs';
 import { createPreferencesPanel } from './ui/preferences.mjs';
 import { createStatusFanout } from './ui/status-fanout.mjs';
 import { createStatusPanel } from './ui/status-panel.mjs';
@@ -95,15 +96,17 @@ const preferences = createPreferencesPanel({
   getTables: () => tablesGroup.children.map((child) => child.userData),
   onHighlight: (ids) => highlighter.highlight(ids),
 });
+foldFilters(preferences.element); // le créneau reste visible, les filtres se déplient au besoin
 
-// Visite à pied (seul mode hors casque), essai de place et clics : voir app/visit.mjs.
+// Visite à pied, arrivée cinématique, visite guidée, essai de place et clics : voir app/visit.mjs.
+const shared = { renderer, camera, tablesGroup, life, reserveTable };
 const visit = createVisit({
-  renderer,
-  camera,
+  ...shared,
   container,
-  tablesGroup,
-  life,
-  reserveTable,
+  toolbar: byId('ambience'),
+  slot: () => booking.slot(),
+  partySize: () => preferences.partySize(),
+  openTable: (table) => tableCard.open(table),
   pickTable: (ray) => {
     const table = selection.select(ray);
     if (table) preferences.refresh();
@@ -113,16 +116,12 @@ const visit = createVisit({
 
 // Manettes, mains, téléportation, signe de la main et mode AR : voir app/xr-wiring.mjs.
 const xr = createXRWiring({
-  renderer,
+  ...shared,
   scene,
-  camera,
   restaurant,
-  tablesGroup,
-  life,
   lights,
   statusPanel,
   worldPanel,
-  reserveTable,
   openTable: (table) => tableCard.open(table),
 });
 

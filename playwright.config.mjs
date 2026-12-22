@@ -26,6 +26,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 720 },
+    // Sans travelling d'arrivée : chaque test part du trottoir, devant la porte, sans attendre.
+    // tests/e2e/arrival.spec.mjs rétablit les animations pour tester l'entrée et la visite.
+    reducedMotion: 'reduce',
     channel: CI ? undefined : 'chrome',
     launchOptions: {
       args: [
