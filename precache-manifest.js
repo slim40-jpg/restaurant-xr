@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '077e96e381c9',
+  version: '11183f2b213b',
   files: [
     './',
     './index.html',
@@ -90,6 +90,9 @@ self.RXR_PRECACHE = {
     './src/world/architecture.mjs',
     './src/world/back-rooms.mjs',
     './src/world/bar-pieces.mjs',
+    './src/world/city-textures.mjs',
+    './src/world/city-traffic.mjs',
+    './src/world/city.mjs',
     './src/world/decor-details.mjs',
     './src/world/decor.mjs',
     './src/world/elnacional-decor.mjs',
@@ -132,6 +135,7 @@ self.RXR_PRECACHE = {
     './src/world/seat-layout.mjs',
     './src/world/service-doors.mjs',
     './src/world/shapes.mjs',
+    './src/world/sky.mjs',
     './src/world/table-colors.mjs',
     './src/world/tableware.mjs',
     './src/world/vestibule.mjs',

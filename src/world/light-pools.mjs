@@ -30,7 +30,7 @@ const WARM = 0xffb36b;
  * @param {{ strength: number, falloff: number }} pool Réglage de la flaque.
  * @returns {THREE.MeshBasicNodeMaterial} Matériau partagé par toutes les flaques du même type.
  */
-function poolMaterial({ strength, falloff }) {
+export function poolMaterial({ strength, falloff }) {
   const material = new THREE.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,

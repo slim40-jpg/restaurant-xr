@@ -27,7 +27,16 @@ export const LOOK = Object.freeze({
   bloom: Object.freeze({ strength: 0.55, radius: 0.45, threshold: 0.82 }),
   // Demi-résolution : l'occlusion est un signal doux, la pleine définition ne se voit pas.
   // `scale` est l'exposant de GTAO : à 1 l'ombre de contact reste à peine perceptible.
-  ao: Object.freeze({ strength: 1, radius: 0.9, thickness: 1, scale: 2.6, samples: 16, resolution: 0.5 }),
+  // `floor` : plancher de l'occlusion, pour qu'un mur proche ne se couvre jamais de taches noires.
+  ao: Object.freeze({
+    strength: 0.85,
+    radius: 0.55,
+    thickness: 0.6,
+    scale: 2.4,
+    floor: 0.35,
+    samples: 16,
+    resolution: 0.5,
+  }),
   vignette: 0.3,
   /** Cadence minimale (images/s, médiane) mesurée après la mise en route pour garder l'occlusion. */
   minFps: 28,
@@ -73,7 +82,7 @@ export function createLook({ renderer, scene, camera, shadowLight = null }) {
   occlusion.scale.value = LOOK.ao.scale;
   // Flou 3×3 écarté : efface le grain du demi-échantillonnage sans coût notable.
   const softened = boxBlur(occlusion.getTextureNode(), { size: int(1), separation: int(1) }).r;
-  const shade = mix(float(1), softened, uniform(LOOK.ao.strength));
+  const shade = mix(float(1), softened.max(LOOK.ao.floor), uniform(LOOK.ao.strength));
 
   const vignette = mix(
     float(1),
