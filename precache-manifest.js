@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '29be182fb553',
+  version: '7c9766540c60',
   files: [
     './',
     './index.html',
@@ -90,6 +90,7 @@ self.RXR_PRECACHE = {
     './src/world/environment.mjs',
     './src/world/facade-details.mjs',
     './src/world/facade.mjs',
+    './src/world/floor-plan.mjs',
     './src/world/furniture.mjs',
     './src/world/garden.mjs',
     './src/world/layout.mjs',

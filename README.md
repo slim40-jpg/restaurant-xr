@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-87%20unitaires%20%C2%B7%2017%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-87%20unitaires%20%C2%B7%2018%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 > **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
@@ -218,7 +218,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 17 parcours dans un vrai navigateur (dont 3 en casque émulé)
+npm run test:e2e     # Playwright : 18 parcours dans un vrai navigateur (dont 3 en casque émulé)
 npm test             # unitaires + e2e
 ```
 
@@ -236,6 +236,7 @@ npm test             # unitaires + e2e
 | [`e2e/xr`](tests/e2e/xr.spec.mjs)                             | casque Meta Quest 3 émulé (IWER) : backend WebGL2 choisi, session VR, gâchette sur une table → réservation       |
 | [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
+| [`e2e/layout`](tests/e2e/layout.spec.mjs)                     | maillages réels de la scène : aucune table, chaise, plante ou décoration dans un mur, une paroi courbe ou une colonne |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :
 1. qualité ;

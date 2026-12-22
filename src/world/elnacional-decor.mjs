@@ -66,20 +66,27 @@ export function addHangingWheels(parent, x, z) {
 
 /**
  * Vitrine de maturation : caisson sombre, vitre frontale, étagères de viande.
+ * Construite dans son repère (longueur sur X, vitre côté −Z), puis posée et tournée.
  * @param {THREE.Group} parent Groupe porteur.
- * @param {number} x Abscisse.
- * @param {number} z Ordonnée.
+ * @param {{ x: number, z: number, width: number, depth: number, rotation: number }} place
+ *   Emprise du plan (floor-plan.mjs).
  * @returns {void}
  */
-export function addMaturationCase(parent, x, z) {
-  box(parent, MAT.iron, 2.2, 2.2, 0.8, x, 1.1, z);
+export function addMaturationCase(parent, { x, z, width, depth, rotation }) {
+  const group = new THREE.Group();
+  group.name = 'vitrine-maturation';
+  box(group, MAT.iron, width, 2.2, depth, 0, 1.1, 0);
 
-  const pane = box(parent, MAT.glass, 2.0, 1.9, 0.04, x, 1.1, z - 0.42);
+  const pane = box(group, MAT.glass, width - 0.2, 1.9, 0.04, 0, 1.1, -depth / 2 - 0.02);
   pane.castShadow = false;
 
+  const pitch = (width - 0.8) / 2;
   for (let i = 0; i < 6; i += 1) {
-    box(parent, MAT.meat, 0.3, 0.16, 0.28, x - 0.7 + (i % 3) * 0.7, 1.0 + Math.floor(i / 3) * 0.55, z);
+    box(group, MAT.meat, 0.3, 0.16, 0.28, -pitch + (i % 3) * pitch, 1.0 + Math.floor(i / 3) * 0.55, 0);
   }
 
-  box(parent, MAT.brass, 2.2, 0.05, 0.05, x, 2.2, z - 0.4);
+  box(group, MAT.brass, width, 0.05, 0.05, 0, 2.2, -depth / 2);
+  group.position.set(x, 0, z);
+  group.rotation.y = rotation;
+  parent.add(group);
 }

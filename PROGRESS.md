@@ -54,7 +54,14 @@ Mettez-le à jour à la fin de chaque séance de travail.
   profondeur, lumière). Sur un casque sans `XRGPUBinding`, le rendu passe sur le backend WebGL2 du même
   renderer (affiché par le badge).
 - PWA installable et hors-ligne, CSP stricte, serveur de développement durci.
-- Tests : 87 unitaires, 17 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
+- Plan de salle sans chevauchement (22/12) : aucune table, chaise, plante ou vitrine dans un mur, une
+  paroi courbe, une colonne, la banquette ou un îlot. Tables de banquette poussées contre l'assise (les
+  convives du fond s'assoient sur la banquette), banquette arrêtée avant la porte de la cuisine, cave à
+  vin et vitrine de maturation replacées. Une seule source pour les emprises :
+  [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs) ; deux contrôles empêchent le retour du
+  problème : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) (plan, en CI) et
+  [`tests/e2e/layout.spec.mjs`](tests/e2e/layout.spec.mjs) (maillages réels de la scène).
+- Tests : 87 unitaires, 18 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
   Actions (qualité, unitaires Node 22/24, e2e). Les 3 parcours en casque émulé sont **ignorés en CI**
   (pas de GPU sur les serveurs GitHub : la page se fige) et se lancent en local avec `npm run test:e2e`.
 
@@ -62,19 +69,15 @@ Mettez-le à jour à la fin de chaque séance de travail.
 
 ## 2. Ce qu'il reste à faire (par priorité)
 
-### 2.1 Design de la salle — à corriger en premier
+### 2.1 Design de la salle — fait le 22/12
 
-**Problème constaté** : certaines tables (et leurs chaises) entrent dans les murs, dans le bar ou dans
-d'autres éléments du décor. Ça se voit en visite et pendant l'essai de place.
+Voir la section 1. Pour déplacer un meuble : modifier [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs)
+(mobilier fixe) ou [`src/world/layout.mjs`](src/world/layout.mjs) (tables), puis `npm run check:layout`
+et `npx playwright test tests/e2e/layout.spec.mjs`.
 
-- Où regarder : [`src/world/layout.mjs`](src/world/layout.mjs) (positions des 20 tables),
-  [`src/world/walkable.mjs`](src/world/walkable.mjs) (zones praticables et obstacles), les fichiers du
-  décor dans [`src/world/`](src/world/) (bar, banquettes, murs, plantes).
-- Contrôle automatique : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) vérifie déjà les
-  distances aux murs ; **l'étendre** pour qu'il vérifie aussi chaise ↔ mur, table ↔ bar, table ↔ banquette
-  et table ↔ plantes, afin que l'erreur ne revienne pas.
-- Après correction : `npm run verify`, puis régénérer les captures (`node scripts/capture-app.mjs`) et
-  vérifier chaque image.
+**Reste à faire, repéré pendant la correction** : le filtre « À l'étage » de la recherche de place
+renvoie à la mezzanine, qui n'existe plus ; le parcours e2e « salle vivante » dépend de l'heure de
+lancement (peu de convives entre deux services).
 
 ### 2.2 Administration — gestion de l'équipe du restaurant
 
@@ -103,7 +106,7 @@ Objectif : le gérant (rôle `admin`) organise son personnel.
 Des pistes ont été discutées le 19/12 (vue « chef de salle » en 3D pour l'admin, capacité liée à
 l'équipe prévue, lien de partage d'une table, réservation hors-ligne, tests de sécurité automatisés,
 réglage de qualité, autres lieux : théâtre, hôtel, coworking). **Mises de côté** : on termine d'abord
-les points 2.1 et 2.2, puis on y reviendra.
+le point 2.2, puis on y reviendra.
 
 ### 2.5 Soutenance
 

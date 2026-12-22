@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 
 import { createBarIsland, createBarStool } from './bar-pieces.mjs';
 import { addHangingWheels, addMaturationCase } from './elnacional-decor.mjs';
+import { HAM_STAND, MATURATION_CASE, OYSTER_BAR, WINE_WALL } from './floor-plan.mjs';
 import { MATERIALS as LX } from './materials.mjs';
 import { roundedSlab, softBox } from './shapes.mjs';
 
@@ -122,23 +123,30 @@ function addOysterBar(parent, x, z) {
 /**
  * Étagère à vins : trois niveaux, bouteilles vertes et ambrées, magnums.
  * @param {THREE.Group} parent Groupe porteur.
- * @param {number} x Abscisse du mur.
- * @param {number} z Ordonnée.
+ * @param {{ x: number, z: number, length: number, rotation: number }} place Emprise du plan.
  * @returns {void}
  */
-function addWineShelf(parent, x, z) {
+function addWineShelf(parent, { x, z, length, rotation }) {
+  // Repère local : étagères le long de Z, bouteilles côté −X ; la rotation les tourne vers la salle.
+  const group = new THREE.Group();
+  group.name = 'cave-murale';
+  const count = Math.floor((length - 0.3) / 0.28) + 1;
+  const first = -((count - 1) * 0.28) / 2;
   for (let level = 0; level < 3; level += 1) {
     const y = 1.35 + level * 0.55;
-    box(parent, MAT.wood, 0.32, 0.05, 2.6, x, y, z);
-    for (let i = 0; i < 9; i += 1) {
+    box(group, MAT.wood, 0.32, 0.05, length, 0, y, 0);
+    for (let i = 0; i < count; i += 1) {
       const body = new THREE.Mesh(GEO.bottle, i % 3 === 0 ? MAT.bottleAmber : MAT.bottleGreen);
-      body.position.set(x - 0.02, y + 0.16, z - 1.15 + i * 0.28);
-      parent.add(body);
+      body.position.set(-0.02, y + 0.16, first + i * 0.28);
+      group.add(body);
       const neck = new THREE.Mesh(GEO.neck, MAT.bottleGreen);
-      neck.position.set(x - 0.02, y + 0.33, z - 1.15 + i * 0.28);
-      parent.add(neck);
+      neck.position.set(-0.02, y + 0.33, first + i * 0.28);
+      group.add(neck);
     }
   }
+  group.position.set(x, 0, z);
+  group.rotation.y = rotation;
+  parent.add(group);
 }
 
 /**
@@ -172,11 +180,11 @@ export function createElNacional() {
     addBarIsland(group, x, -2.6, 4);
   });
 
-  addOysterBar(group, -1.8, 4.9);
-  addWineShelf(group, 10.85, 5.0);
-  addHamStand(group, -4.6, 4.5);
+  addOysterBar(group, OYSTER_BAR.x, OYSTER_BAR.z);
+  addWineShelf(group, WINE_WALL);
+  addHamStand(group, HAM_STAND.x, HAM_STAND.z);
   addHangingWheels(group, -3.4, -3.0);
-  addMaturationCase(group, 10.5, -4.0);
+  addMaturationCase(group, MATURATION_CASE);
 
   return group;
 }

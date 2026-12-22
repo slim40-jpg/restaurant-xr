@@ -7,14 +7,12 @@
  *          (boîtes et disques) : aucune coordonnée n'est recopiée à la main depuis le décor.
  */
 
+import { fixtureShapes } from '../floor-plan.mjs';
 import { ROOM_ANCHORS, TABLE_CATALOGUE } from '../layout.mjs';
+import { isBenchTable, tableShapes, tableTop } from '../seat-layout.mjs';
 import { WALK_COLLIDERS } from '../walkable.mjs';
 
-/** Emprise d'une chaise au-delà du plateau (assise + recul pour s'asseoir). */
-const CHAIR_REACH = 0.55;
-
-/** Îlots de bar d'El Nacional (voir `elnacional.mjs`) : centre X, Z, longueur. */
-export const BAR_ISLANDS = Object.freeze([-6, 0, 6].map((x) => Object.freeze({ x, z: -2.6, length: 4 })));
+export { BAR_ISLANDS } from '../floor-plan.mjs';
 
 /** Points fixes du service, partagés par le personnel et les visiteurs. */
 export const SERVICE_POINTS = Object.freeze({
@@ -28,32 +26,36 @@ export const SERVICE_POINTS = Object.freeze({
   doorman: Object.freeze({ x: ROOM_ANCHORS.entrance.x + 1.35, z: ROOM_ANCHORS.entrance.z + 0.55, facing: 0 }),
 });
 
-/** Rayon d'encombrement d'un plateau rond, aligné sur `furniture.mjs`. */
+/** Rayon d'un plateau rond, aligné sur `furniture.mjs`. */
 export function tableRadius(capacity) {
-  if (capacity >= 6) return 0.75;
-  if (capacity >= 4) return 0.55;
-  return 0.4;
+  return tableTop({ shape: 'round', capacity }).halfLength;
 }
 
 /**
- * Forme au sol d'une table et de ses chaises.
- * @param {{ x: number, z: number, shape: string, capacity: number, rotation: number }} t Entrée du plan.
+ * Enveloppe d'une table et de ses chaises : disque pour une table ronde dégagée, boîte sinon.
+ * @param {object} t Entrée du plan.
  * @returns {{ type: 'disc', x: number, z: number, r: number } | { type: 'box', minX: number,
  *   maxX: number, minZ: number, maxZ: number }} Forme 2D.
  */
 export function tableFootprint(t) {
-  if (t.shape !== 'rect') return { type: 'disc', x: t.x, z: t.z, r: tableRadius(t.capacity) + CHAIR_REACH };
-  const halfLength = (t.capacity >= 6 ? 1.0 : 0.8) + 0.25;
-  const halfBreadth = 0.45 + CHAIR_REACH;
-  // Les rectangles du plan ne tournent que par quarts de tour : on échange les demi-axes.
-  const quarter = Math.round(t.rotation / (Math.PI / 2)) % 2 !== 0;
-  const hx = quarter ? halfBreadth : halfLength;
-  const hz = quarter ? halfLength : halfBreadth;
-  return { type: 'box', minX: t.x - hx, maxX: t.x + hx, minZ: t.z - hz, maxZ: t.z + hz };
+  const shapes = tableShapes(t);
+  if (t.shape !== 'rect' && !isBenchTable(t)) {
+    const r = Math.max(...shapes.map((s) => Math.hypot(s.x - t.x, s.z - t.z) + s.r));
+    return { type: 'disc', x: t.x, z: t.z, r };
+  }
+  const bounds = shapes.map((s) =>
+    s.type === 'box' ? s : { minX: s.x - s.r, maxX: s.x + s.r, minZ: s.z - s.r, maxZ: s.z + s.r }
+  );
+  return {
+    type: 'box',
+    minX: Math.min(...bounds.map((b) => b.minX)),
+    maxX: Math.max(...bounds.map((b) => b.maxX)),
+    minZ: Math.min(...bounds.map((b) => b.minZ)),
+    maxZ: Math.max(...bounds.map((b) => b.maxZ)),
+  };
 }
 
 const box = (minX, maxX, minZ, maxZ) => ({ type: 'box', minX, maxX, minZ, maxZ });
-const disc = (x, z, r) => ({ type: 'disc', x, z, r });
 
 /**
  * Liste complète des obstacles au sol.
@@ -63,29 +65,8 @@ export function buildObstacles() {
   const fromColliders = WALK_COLLIDERS.filter((c) => c.minY < 1.5).map((c) =>
     box(c.minX, c.maxX, c.minZ, c.maxZ)
   );
-  const islands = BAR_ISLANDS.map(({ x, z, length }) =>
-    box(x - length / 2, x + length / 2, z - 1.05, z + 0.5)
-  );
-  const signature = [
-    box(-3.3, -0.3, 4.4, 5.4), // bar à huîtres
-    box(-4.85, -4.35, 4.25, 4.75), // jambon ibérique
-    box(9.4, 11.6, -4.4, -3.6), // vitrine de maturation
-    box(10.65, 11, 3.6, 6.4), // étagère à vins
-    ...[-0.4, 0.6, 2.4, 3.4].map((z) => disc(9.4, z, 0.22)), // tabourets du comptoir
-    disc(ROOM_ANCHORS.menuBoard.x, ROOM_ANCHORS.menuBoard.z, 0.35), // ardoise de l'accueil
-  ];
-  const plants = [
-    [-10.3, 6.4],
-    [9.7, 6.2],
-    [10.2, -6.4],
-    [4.3, 6.0],
-    [-10.1, -6.2],
-    [10.1, -6.3],
-    [-10.2, 6.2],
-    [10.2, 6.5],
-  ].map(([x, z]) => disc(x, z, 0.35));
-  const tables = TABLE_CATALOGUE.map(tableFootprint);
-  return [...fromColliders, ...islands, ...signature, ...plants, ...tables];
+  const tables = TABLE_CATALOGUE.flatMap(tableShapes);
+  return [...fromColliders, ...fixtureShapes(), ...tables];
 }
 
 /**

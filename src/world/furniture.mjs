@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 import { STATUS_COLORS, TABLE_STATUS } from '../config/constants.mjs';
 import { MATERIALS } from './materials.mjs';
-import { ringChairs, sideChairs } from './seat-layout.mjs';
+import { tableSeats, tableTop } from './seat-layout.mjs';
 
 /** Matériaux partagés : ceux de la bibliothèque du décor (materials.mjs). */
 const MAT = {
@@ -54,17 +54,6 @@ const GEO = {
 };
 
 /**
- * Rayon du plateau rond selon la capacité (contrat inchangé : la vaisselle s'y aligne).
- * @param {number} capacity Nombre de couverts.
- * @returns {number} Rayon en mètres.
- */
-function roundRadius(capacity) {
-  if (capacity >= 6) return 0.75;
-  if (capacity >= 4) return 0.55;
-  return 0.4;
-}
-
-/**
  * Crée un fauteuil-tonneau en velours : assise ronde, dossier courbe passepoilé de laiton, pieds
  * fuselés. Assise à 0,47 m, comme avant : les convives (people/diners.mjs) s'y assoient sans réglage.
  * @param {number} [fabric=0] Tissu : 0 velours émeraude, 1 velours rouille.
@@ -105,6 +94,18 @@ export function createChair(fabric = 0) {
 }
 
 /**
+ * Place sur la banquette : aucun maillage (l'assise est celle de la banquette), mais le même
+ * repère `isChair` qu'une chaise, pour que les convives et l'essai de place la trouvent.
+ * @returns {THREE.Group} Repère vide orienté vers +Z.
+ */
+function createBenchSeat() {
+  const seat = new THREE.Group();
+  seat.userData.isChair = true;
+  seat.userData.bench = true;
+  return seat;
+}
+
+/**
  * Crée une table moderne à partir d'une entrée du plan.
  *
  * Plateau de marbre Calacatta à chant laiton, pied tulipe tourné en bronze noirci.
@@ -115,11 +116,9 @@ export function createChair(fabric = 0) {
  * @returns {THREE.Group} Table enrichie de `userData` (isTable, status, id, marker, …).
  */
 export function createTable(entry) {
-  const { capacity, shape, status } = entry;
+  const { status } = entry;
   const group = new THREE.Group();
-  const isRect = shape === 'rect';
-  const halfLength = isRect ? (capacity >= 6 ? 1.0 : 0.8) : roundRadius(capacity);
-  const halfBreadth = isRect ? 0.45 : halfLength;
+  const { isRect, halfLength, halfBreadth } = tableTop(entry);
 
   const top = isRect
     ? new THREE.Mesh(new THREE.BoxGeometry(halfLength * 2, 0.04, halfBreadth * 2), MAT.top)
@@ -165,9 +164,12 @@ export function createTable(entry) {
 
   // Le tissu alterne d'une table à l'autre (dérivé de l'identifiant : stable entre les visites).
   const fabric = Number(String(entry.id).replace(/\D/g, '')) || 0;
-  const chair = () => createChair(fabric);
-  if (isRect) sideChairs(group, capacity, halfLength, halfBreadth, chair);
-  else ringChairs(group, capacity, halfLength + 0.38, chair);
+  for (const { x, z, ry, bench } of tableSeats(entry)) {
+    const seat = bench ? createBenchSeat() : createChair(fabric);
+    seat.position.set(x, 0, z);
+    seat.rotation.y = ry;
+    group.add(seat);
+  }
 
   group.position.set(entry.x, 0, entry.z);
   group.rotation.y = entry.rotation;

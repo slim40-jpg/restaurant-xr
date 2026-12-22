@@ -6,6 +6,7 @@
  * @role    Fournit hauteur de sol et collisions sans Three.js, pour une locomotion testable à part.
  */
 
+import { BANQUETTE, ROOM_CORNERS } from './floor-plan.mjs';
 import { ROOM_ANCHORS, ROOM_LAYOUT } from './layout.mjs';
 
 const { WIDTH, DEPTH, HEIGHT } = ROOM_LAYOUT;
@@ -13,6 +14,13 @@ const HALF_W = WIDTH / 2;
 const HALF_D = DEPTH / 2;
 const DOOR = ROOM_ANCHORS.entrance;
 const GARDEN = ROOM_ANCHORS.terrace;
+
+/** Marches (le long du mur X, le long du mur Z) qui couvrent la paroi courbe d'un angle. */
+const CORNER_STEPS = [
+  [2.2, 0.8],
+  [1.8, 1.5],
+  [0.8, 2.2],
+];
 
 /** Boîte de collision alignée sur les axes (arêtes incluses). */
 const box = (minX, maxX, minZ, maxZ, minY, maxY, kind) => ({ minX, maxX, minZ, maxZ, minY, maxY, kind });
@@ -42,13 +50,16 @@ export const WALK_COLLIDERS = [
   box(-HALF_W, DOOR.x - DOOR.width / 2, HALF_D - 0.1, HALF_D + 0.1, 0, HEIGHT, 'wall'),
   box(DOOR.x + DOOR.width / 2, HALF_W, HALF_D - 0.1, HALF_D + 0.1, 0, HEIGHT, 'wall'),
 
-  // Angles arrondis : quatre volumes approchent la courbure du bâti.
-  ...[
-    [-HALF_W, -HALF_D],
-    [HALF_W - 1.5, -HALF_D],
-    [HALF_W - 1.5, HALF_D - 1.5],
-    [-HALF_W, HALF_D - 1.5],
-  ].map(([x, z]) => box(x, x + 1.5, z, z + 1.5, 0, HEIGHT, 'rounded-corner')),
+  // Angles courbes : trois boîtes en escalier par angle épousent le quart de cercle de 2,2 m.
+  ...ROOM_CORNERS.flatMap(({ x, z }) =>
+    CORNER_STEPS.map(([along, across]) => {
+      const sx = -Math.sign(x);
+      const sz = -Math.sign(z);
+      const [x0, x1] = [x, x + sx * along].sort((a, b) => a - b);
+      const [z0, z1] = [z, z + sz * across].sort((a, b) => a - b);
+      return box(x0, x1, z0, z1, 0, HEIGHT, 'rounded-corner');
+    })
+  ),
 
   // Colonnes de fonte alignées sur les murs.
   ...[-4.4, 0, 4.4].flatMap((z) =>
@@ -57,7 +68,7 @@ export const WALK_COLLIDERS = [
 
   // Comptoir du bar, bloc d'accueil et banquette du fond.
   box(9.85, HALF_W, -1, 4, 0, 1.2, 'furniture'),
-  box(-9.6, 3.6, -HALF_D, -6.3, 0, 1.1, 'furniture'),
+  box(BANQUETTE.minX - 0.16, BANQUETTE.maxX + 0.16, -HALF_D, BANQUETTE.front, 0, 1.1, 'furniture'),
   // Borne d'accueil : alignée sur le maillage de props.mjs (1,0 × 0,55 m centré sur hostDesk).
   box(3.65, 4.75, 5.9, 6.5, 0, 1.1, 'furniture'),
 
