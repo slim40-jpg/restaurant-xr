@@ -380,9 +380,7 @@ body {
   cursor: pointer;
   animation: plan-label-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   animation-delay: calc(var(--i, 0) * 22ms + 120ms);
-  transition:
-    scale 140ms ease,
-    background 140ms ease;
+  transition: background 140ms ease;
 }
 .plan-table span {
   display: grid;
@@ -394,9 +392,9 @@ body {
   color: var(--tone);
   font-size: 10px;
 }
+/* Pas de `scale` ici : il multiplierait la position portée par `transform` et l'étiquette fuirait le pointeur. */
 .plan-table:hover,
 .plan-table:focus-visible {
-  scale: 1.12;
   background: rgba(30, 25, 22, 0.95);
   outline: 1px solid var(--brass);
   outline-offset: 3px;
