@@ -140,3 +140,31 @@ Aucun échantillon saturé à aucune place ; le limiteur ne travaille pas en ré
   sur la chaussée, la pose finale de la visite dans un îlot de bar (T01), un trajet sous la lampe de T12.
 - Trajets de caméra échantillonnés tous les 5 cm de temps contre murs, haies, colonnes et suspensions
   ([`tests/unit/showcase.test.mjs`](../../tests/unit/showcase.test.mjs)).
+
+## Musique selon l'heure (soir)
+
+Demande : « au déjeuner une musique calme, le soir quelque chose comme du jazz ».
+
+- Midi : guitare en ré majeur, 72 BPM, arpèges en picking, sans percussion.
+- Soir : trio de jazz en fa, 116 BPM, swing 2:1 :
+  - piano électrique FM, accords sans fondamentale ;
+  - walking bass avec approche chromatique ;
+  - ride et balais ;
+  - vibraphone après 4 mesures.
+- Le style suit l'uniforme `night` de l'éclairage du créneau.
+
+Mesures à la sortie ([`tests/e2e/audio-mix.spec.mjs`](../../tests/e2e/audio-mix.spec.mjs)) :
+
+| Place | Écart musique / salle | Crête | Grave < 250 Hz | Présence 1–3 kHz |
+| --- | --- | --- | --- | --- |
+| T13, 20:30 | +10,2 dB | −11,2 dB | 14,9 % | 18,2 % |
+| T11, 20:30 | +6,3 dB | −10,1 dB | 17,5 % | 16,1 % |
+| T13, 12:30 | +5,1 dB | −10,4 dB | 13,2 % | 29,5 % |
+
+Le premier mixage du jazz sortait à +18 dB avec 54 % de grave et 1,5 % de présence. Corrections :
+
+- niveau du soir réduit ;
+- vibraphone plus brillant ;
+- balais dès la première mesure ;
+- vibraphone dès la cinquième mesure, pour que les 12 s mesurées tombent dans le morceau et non dans
+  l'introduction.

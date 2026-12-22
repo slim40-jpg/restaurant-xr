@@ -22,8 +22,9 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - Salle vivante : convives attablés qui mangent et trinquent, serveurs qui circulent (A*), barmen, chef,
   portier et hôtesse qui saluent, passants dans la rue.
 - Personnages procéduraux : un maillage continu par personne, squelette de 14 os, visage, tenues.
-- Son spatial synthétisé (voix des tablées, cuisine, bar, WC, rue) et guitare espagnole générative,
-  mixage mesuré : musique 6 à 10 dB au-dessus de la salle, aucune saturation.
+- Son spatial synthétisé (voix des tablées, cuisine, bar, WC, rue) et musique générative selon
+  l'heure (guitare calme à midi, trio de jazz le soir), mixage mesuré : musique 5 à 10 dB au-dessus de la
+  salle, aucune saturation.
 - « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
 - Plan de salle vu du dessus (bouton, touche P, `?plan`) : statut de chaque table au créneau, recoloré en
   direct quand l'heure change, fiche de table en un clic.
@@ -75,7 +76,7 @@ Mettez-le à jour à la fin de chaque séance de travail.
   [`src/world/floor-plan.mjs`](src/world/floor-plan.mjs) ; deux contrôles empêchent le retour du
   problème : [`scripts/check-layout.mjs`](scripts/check-layout.mjs) (plan, en CI) et
   [`tests/e2e/layout.spec.mjs`](tests/e2e/layout.spec.mjs) (maillages réels de la scène).
-- Tests : 126 unitaires, 31 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
+- Tests : 132 unitaires, 33 parcours Playwright (dont 3 dans un casque Meta Quest 3 émulé). CI GitHub
   Actions (qualité, unitaires Node 22/24, e2e). Les 3 parcours en casque émulé sont **ignorés en CI**
   (pas de GPU sur les serveurs GitHub : la page se fige) et se lancent en local avec `npm run test:e2e`.
 

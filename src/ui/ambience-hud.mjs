@@ -7,7 +7,7 @@
  */
 
 const SOUND_LABEL = { on: '🔊 Son de la salle', off: '🔈 Activer le son de la salle' };
-const MUSIC_LABEL = { on: '🎸 Musique', off: '🎸 Musique coupée' };
+const MUSIC_LABEL = { on: '🎶 Musique', off: '🎶 Musique coupée' };
 
 /**
  * Crée les pastilles.

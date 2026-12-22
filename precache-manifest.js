@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: 'e1dc71f09b6e',
+  version: '1783f243d55f',
   files: [
     './',
     './index.html',
@@ -19,6 +19,8 @@ self.RXR_PRECACHE = {
     './src/app/xr-wiring.mjs',
     './src/audio/ambience.mjs',
     './src/audio/guitar.mjs',
+    './src/audio/jazz-score.mjs',
+    './src/audio/keys.mjs',
     './src/audio/music.mjs',
     './src/audio/score.mjs',
     './src/audio/sfx-street.mjs',

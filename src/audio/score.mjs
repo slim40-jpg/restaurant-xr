@@ -1,12 +1,11 @@
 /**
  * @file    src/audio/score.mjs
- * @brief   Partition générative de la guitare espagnole : grille de 16 mesures en la mineur (cadence
- *          andalouse), arpèges en 3-3-2, basse, cajón et mélodie qui change à chaque tour de grille.
+ * @brief   Partition du déjeuner : guitare en arpèges calmes, grille de 16 mesures en ré majeur
+ *          (accords de septième majeure), basse sur les temps forts, mélodie en notes longues.
  * @author  Wassim Hajji
  * @date    2026-12-22
- * @role    Le « quoi jouer », séparé du « comment le jouer » (music.mjs) : fonctions pures, testées.
- *          Déterministe : la mesure n donne toujours les mêmes notes, aucune répétition à l'identique
- *          avant 16 mesures.
+ * @role    Le « quoi jouer » du jour, séparé du « comment le jouer » (music.mjs) : fonctions pures,
+ *          testées. Déterministe : la mesure n donne toujours les mêmes notes, aucune percussion.
  */
 
 import { createRng } from '../world/people/rng.mjs';
@@ -14,70 +13,71 @@ import { createRng } from '../world/people/rng.mjs';
 /** Note MIDI → fréquence. */
 export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
 
-export const BPM = 92;
+export const BPM = 72;
 /** Durée d'une croche (s) ; une mesure à 4/4 en compte 8. */
 export const EIGHTH = 60 / BPM / 2;
 
 /** Accords : voicing de guitare (5 cordes, MIDI) et fondamentale de basse. */
 const CHORDS = {
-  Am: { guitar: [45, 52, 57, 60, 64], root: 33 },
-  G: { guitar: [43, 50, 55, 59, 62], root: 31 },
-  F: { guitar: [41, 48, 53, 57, 60], root: 29 },
-  E7: { guitar: [40, 47, 50, 56, 59], root: 28 },
-  Dm: { guitar: [50, 57, 62, 65, 69], root: 38 },
-  G7: { guitar: [43, 47, 50, 53, 59], root: 31 },
-  C: { guitar: [48, 52, 55, 60, 64], root: 36 },
+  Dmaj7: { guitar: [50, 57, 61, 66, 69], root: 38 },
+  Bm7: { guitar: [47, 54, 57, 62, 66], root: 35 },
+  Gmaj7: { guitar: [43, 50, 54, 59, 62], root: 31 },
+  A6: { guitar: [45, 52, 57, 61, 66], root: 33 },
+  'F#m7': { guitar: [42, 49, 52, 57, 61], root: 30 },
+  Em7: { guitar: [40, 47, 50, 55, 59], root: 28 },
+  A7: { guitar: [45, 52, 55, 61, 64], root: 33 },
 };
 
-/** Grille : A = cadence andalouse (Am G F E), B = retour par le IV et le relatif majeur. */
+/** Grille : balancement I–vi–IV–V, puis détour par le iii et le ii avant de revenir au ré. */
 export const CHART = Object.freeze(
-  ['Am', 'Am', 'G', 'G', 'F', 'F', 'E7', 'E7', 'Dm', 'E7', 'Am', 'Am', 'Dm', 'G7', 'C', 'E7'].map((name) =>
-    Object.freeze({ name, ...CHORDS[name] })
-  )
+  [
+    'Dmaj7',
+    'Bm7',
+    'Gmaj7',
+    'A6',
+    'Dmaj7',
+    'F#m7',
+    'Gmaj7',
+    'A7',
+    'Bm7',
+    'F#m7',
+    'Gmaj7',
+    'Dmaj7',
+    'Em7',
+    'A7',
+    'Dmaj7',
+    'A7',
+  ].map((name) => Object.freeze({ name, ...CHORDS[name] }))
 );
 
-/** La mineur naturel ; sur E7, sol dièse (couleur andalouse, mode phrygien dominant). */
-const SCALE = [9, 11, 0, 2, 4, 5, 7];
-const scaleFor = (name) => (name === 'E7' ? SCALE.map((pc) => (pc === 7 ? 8 : pc)) : SCALE);
+/** Ré majeur. */
+const SCALE = [2, 4, 6, 7, 9, 11, 1];
 export const MELODY_RANGE = Object.freeze([62, 79]);
 
-/** Ordres d'arpège sur les 8 croches (indices dans le voicing), accents 3-3-2 sur 0, 3 et 6. */
+/** Arpèges coulés sur les 8 croches (indices dans le voicing), sans accent marqué. */
 const ARPEGGIOS = [
-  [0, 2, 3, 4, 1, 3, 2, 3],
-  [0, 3, 2, 4, 1, 4, 2, 3],
+  [0, 2, 3, 4, 3, 2, 1, 3],
+  [0, 3, 2, 4, 1, 3, 2, 4],
 ];
-const ACCENTS = new Set([0, 3, 6]);
 
-/** Rythmes de mélodie : [croche de départ, durée en croches] ; le dernier ferme une phrase. */
+/** Rythmes de mélodie : [croche de départ, durée en croches] ; notes longues, phrases qui respirent. */
 const RHYTHMS = [
+  [
+    [0, 4],
+    [4, 4],
+  ],
   [
     [0, 3],
     [3, 3],
     [6, 2],
   ],
+  [[2, 6]],
   [
     [0, 2],
-    [2, 1],
-    [3, 1],
-    [4, 4],
-  ],
-  [
-    [0, 1],
-    [1, 1],
-    [2, 1],
-    [3, 3],
-    [6, 2],
-  ],
-  [
-    [0, 4],
-    [4, 2],
-    [6, 2],
+    [2, 6],
   ],
 ];
-const CADENCE = [
-  [0, 3],
-  [3, 5],
-];
+const CADENCE = [[0, 8]];
 
 /** Choisit la note de `allowed` (classes de hauteur) la plus proche de `target`, dans la tessiture. */
 function nearest(target, allowed) {
@@ -91,8 +91,8 @@ function nearest(target, allowed) {
 const melodies = new Map();
 
 /**
- * Mélodie d'un tour de grille (16 mesures) : notes de l'accord sur les appuis, notes de passage
- * conjointes entre les deux, ramenée vers le centre de la tessiture.
+ * Mélodie d'un tour de grille (16 mesures) : notes de l'accord sur les appuis, pas conjoints entre
+ * les deux, ramenée vers le centre de la tessiture.
  * @param {number} cycle Numéro du tour de grille.
  * @returns {Array<Array<{ at: number, length: number, midi: number }>>} Notes par mesure.
  */
@@ -104,9 +104,9 @@ export function melodyFor(cycle) {
     const rhythm = bar % 4 === 3 ? CADENCE : RHYTHMS[Math.floor(rng() * RHYTHMS.length)];
     const tones = chord.guitar.map((m) => m % 12);
     return rhythm.map(([at, length], k) => {
-      const strong = k === 0 || length >= 3;
+      const strong = k === 0 || length >= 4;
       const pull = note > 74 ? -1 : note < 66 ? 1 : rng() < 0.5 ? -1 : 1;
-      note = nearest(note + pull * (1 + Math.floor(rng() * 3)), strong ? tones : scaleFor(chord.name));
+      note = nearest(note + pull * (1 + Math.floor(rng() * 2)), strong ? tones : SCALE);
       return { at, length, midi: note };
     });
   });
@@ -117,50 +117,27 @@ export function melodyFor(cycle) {
 
 /**
  * Tout ce qui se joue dans une mesure, en croches depuis son début.
- * Tour 0 : guitare et basse seules ; le cajón et la mélodie entrent au tour suivant.
- * Mesures 7 et 15 (le E7 qui ramène au la) : rasgueado à la place de l'arpège.
+ * Tour 0 : guitare et basse seules ; la mélodie entre au tour suivant, un tour sur deux plus discrète.
  * @param {number} index Numéro absolu de la mesure.
  * @returns {{ chord: object, events: Array<{ voice: string, at: number, length: number, gain: number,
- *   midi?: number, kind?: string }> }} Accord et événements.
+ *   midi: number }> }} Accord et événements.
  */
 export function barPlan(index) {
   const cycle = Math.floor(index / CHART.length);
   const bar = index % CHART.length;
   const chord = CHART[bar];
   const rng = createRng(9000 + index);
-  const lift = bar >= 8 ? 1.1 : 1;
   const events = [];
-  if (bar === 7 || bar === 15) {
-    for (const [at, gain] of [
-      [0, 0.18],
-      [3, 0.15],
-      [6, 0.11],
-      [6.5, 0.13],
-      [7, 0.19],
-    ]) {
-      chord.guitar.forEach((midi, k) => {
-        events.push({ voice: 'guitar', midi, at: at + k * 0.03, length: 2, gain: gain * lift });
-      });
-    }
-  } else {
-    const order = ARPEGGIOS[(cycle + (bar >> 2)) % ARPEGGIOS.length];
-    order.forEach((string, at) => {
-      const gain = (ACCENTS.has(at) ? 0.42 : 0.3) * lift * (0.92 + rng() * 0.16);
-      events.push({ voice: 'guitar', midi: chord.guitar[string], at, length: string === 0 ? 8 : 3, gain });
-    });
-  }
-  [
-    [0, chord.root, 0.55],
-    [3, chord.root + 7, 0.4],
-    [6, chord.root, 0.45],
-  ].forEach(([at, midi, gain]) => events.push({ voice: 'bass', midi, at, length: 3, gain }));
+  const order = ARPEGGIOS[(cycle + (bar >> 2)) % ARPEGGIOS.length];
+  order.forEach((string, at) => {
+    const gain = (at === 0 ? 0.34 : 0.26) * (0.94 + rng() * 0.12);
+    events.push({ voice: 'guitar', midi: chord.guitar[string], at, length: string === 0 ? 8 : 4, gain });
+  });
+  events.push({ voice: 'bass', midi: chord.root, at: 0, length: 4, gain: 0.5 });
+  events.push({ voice: 'bass', midi: chord.root + 7, at: 4, length: 4, gain: 0.34 });
   if (cycle >= 1) {
-    events.push({ voice: 'cajon', kind: 'bass', at: 0, length: 1, gain: 0.35 });
-    events.push({ voice: 'cajon', kind: 'bass', at: 3, length: 1, gain: 0.25 });
-    events.push({ voice: 'cajon', kind: 'slap', at: 2, length: 1, gain: 0.2 });
-    events.push({ voice: 'cajon', kind: 'slap', at: 6, length: 1, gain: 0.24 });
-    if (rng() < 0.5) events.push({ voice: 'cajon', kind: 'slap', at: 5, length: 1, gain: 0.07 });
-    for (const note of melodyFor(cycle)[bar]) events.push({ voice: 'melody', ...note, gain: 0.5 * lift });
+    const level = cycle % 2 ? 0.44 : 0.34;
+    for (const note of melodyFor(cycle)[bar]) events.push({ voice: 'melody', ...note, gain: level });
   }
   return { chord, events };
 }

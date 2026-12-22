@@ -16,6 +16,7 @@ import { createVenueSounds } from '../audio/venue-sounds.mjs';
 import { TABLE_STATUS } from '../config/constants.mjs';
 import { createDoorController } from '../interaction/doors.mjs';
 import { createEffects } from '../render/effects.mjs';
+import { night } from '../render/time-of-day.mjs';
 import { createAmbienceHud } from '../ui/ambience-hud.mjs';
 import { createCrowd } from '../world/people/crowd.mjs';
 
@@ -47,7 +48,12 @@ export function createLivingRestaurant({ renderer, camera, restaurant, tablesGro
     const listener = ambience.listener();
     if (!venue && listener) {
       venue = createVenueSounds({ listener, parent: restaurant, getOpenness: doors.openness });
-      music = createMusic({ context: listener.context, destination: listener.getInput() });
+      // Guitare calme au déjeuner, trio de jazz au dîner : la musique suit la lumière du créneau.
+      music = createMusic({
+        context: listener.context,
+        destination: listener.getInput(),
+        style: () => (night.value > 0.5 ? 'night' : 'day'),
+      });
       music.start();
     }
     hud.setSound(true, music?.playing() ?? false);
@@ -83,6 +89,8 @@ export function createLivingRestaurant({ renderer, camera, restaurant, tablesGro
     crowd,
     doors,
     startSound,
+    /** Style de musique en cours (`day`, `night`), `null` tant que le son n'est pas lancé. */
+    musicStyle: () => (music?.playing() ? music.style() : null),
 
     onStatusChange(id, status) {
       crowd.setTableStatus(id, status);

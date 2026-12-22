@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-126%20unitaires%20%C2%B7%2031%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-132%20unitaires%20%C2%B7%2033%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 > **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
@@ -121,11 +121,13 @@ table ouvre sa fiche ; <kbd>Échap</kbd> rend la vue exacte d'avant.
   - WC : chasse d'eau, sèche-mains ;
   - rue : circulation, entendue par la porte ouverte ;
   - murmure de conversation et verres des tables occupées.
-- **Musique de fond générative.** Une guitare espagnole en nylon, une basse et un cajón feutré, dans la
-  réverbération d'une salle boisée. Les cordes sont synthétisées (Karplus-Strong : un bruit qui circule
-  dans une ligne à retard accordée), la partition aussi : grille de 16 mesures en la mineur (cadence
-  andalouse), arpèges en 3-3-2, mélodie nouvelle à chaque tour. Aucun fichier, aucun droit d'auteur.
-- **Un mixage pensé pour rester clair.** La musique passe 6 à 10 dB au-dessus de la salle à toutes les
+- **Une musique qui suit l'heure.** Au déjeuner, une guitare calme en ré majeur (72 BPM, arpèges en
+  picking, pas de percussion) ; le soir, un trio de jazz en fa (116 BPM, croches swinguées) : piano
+  électrique en accords sans fondamentale, contrebasse en walking bass, ride et caisse claire aux balais,
+  vibraphone en solo après quatre mesures d'introduction. Le style suit la lumière du créneau et change à
+  la barre de mesure. Tout est synthétisé en direct : cordes Karplus-Strong, piano en FM, vibraphone en
+  partiels inharmoniques. Mélodie nouvelle à chaque tour ; aucun fichier, aucun droit d'auteur.
+- **Un mixage pensé pour rester clair.** La musique passe 5 à 10 dB au-dessus de la salle à toutes les
   places mesurées, sans saturation (limiteur en sortie) ; la rue et la cuisine informent sans gronder.
 - **Des formes, pas des cubes.** Arêtes arrondies partout, îlots de bar en stade (marbre, noyer cannelé,
   repose-pied en laiton), tabourets tournés, bouteilles tournées, figuiers, oliviers et buis à feuilles
@@ -270,7 +272,7 @@ npm test             # unitaires + e2e
 | [`xr`](tests/unit/xr.test.mjs)                                | rayons, téléportation refusée dans un mur, haptique, descripteurs de session, gestes, ancre suivie, plans, profondeur, ardoise |
 | [`server-security`](tests/unit/server-security.test.mjs)      | traversée de répertoire, fichiers secrets, en-têtes, XSS, pré-cache cohérent                                     |
 | [`audio-render`](tests/unit/audio-render.test.mjs)            | murmure de voix borné et sans souffle, tintement sans repliement, dépendances des fonctions WGSL                 |
-| [`music`](tests/unit/music.test.mjs)                          | cordes justes à 0,5 % (autocorrélation), extinction naturelle, cajón, salle, partition dans la gamme             |
+| [`music`](tests/unit/music.test.mjs)                          | cordes et piano justes à 0,5 %, extinction, ride, balais, partitions du jour et du soir dans la gamme             |
 | [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages                     |
 | [`people-body`](tests/unit/people-body.test.mjs)              | un maillage et 14 os par personne, poids de peau, le coude plie la main et pas la tête, tenues peintes          |
 | [`booking`](tests/unit/booking.test.mjs)                      | services et chevauchement (2 h), salle d'un samedi soir vs un mardi midi, table réservable midi **et** soir, lumière de l'heure, fichier `.ics` |
@@ -285,7 +287,7 @@ npm test             # unitaires + e2e
 | [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 | [`e2e/layout`](tests/e2e/layout.spec.mjs)                     | maillages réels de la scène : aucune table, chaise, plante ou décoration dans un mur, une paroi courbe ou une colonne |
-| [`e2e/audio-mix`](tests/e2e/audio-mix.spec.mjs)               | son mesuré à la sortie, assis à deux tables : musique au-dessus de la salle, aucune saturation, grave contenu |
+| [`e2e/audio-mix`](tests/e2e/audio-mix.spec.mjs)               | midi et soir, deux tables : musique au-dessus de la salle, aucune saturation ; le style suit l’heure      |
 | [`e2e/plan`](tests/e2e/plan.spec.mjs)                         | plan vu du dessus : statut de chaque étiquette = statut de la table 3D, fiche en un clic, Échap rend la vue d'avant, recoloration au changement de créneau |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :

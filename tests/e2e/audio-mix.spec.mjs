@@ -62,13 +62,22 @@ function measure(page, seconds) {
   );
 }
 
-/** Écart minimal musique / salle (dB) : place au centre, et place la plus exposée (porte de la cuisine). */
-const MARGIN = { T13: 4, T11: 1 };
+/**
+ * Écart minimal musique / salle (dB) : place au centre, et place la plus exposée (porte de la cuisine).
+ * Le soir, trio de jazz ; au déjeuner, guitare calme.
+ */
+const CASES = [
+  ['T13', '20:30', 'night', 4],
+  ['T11', '20:30', 'night', 1],
+  ['T13', '12:30', 'day', 4],
+];
 
-for (const [seat, margin] of Object.entries(MARGIN)) {
-  test(`mixage clair à ${seat} : musique au-dessus de la salle, aucune saturation`, async ({ page }) => {
+for (const [seat, time, style, margin] of CASES) {
+  test(`mixage clair à ${seat}, ${time} : musique au-dessus de la salle, aucune saturation`, async ({
+    page,
+  }) => {
     test.setTimeout(90_000);
-    await page.goto(SATURDAY_EVENING);
+    await page.goto(SATURDAY_EVENING.replace('20:30', time));
     await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0);
     await page.locator('[data-sound="1"]').click();
     await page.waitForTimeout(1500);
@@ -76,6 +85,7 @@ for (const [seat, margin] of Object.entries(MARGIN)) {
       () => window.__rxr.camera.children.find((c) => c.type === 'AudioListener')?.context.state === 'running'
     );
     test.skip(!running, 'Aucune sortie audio dans ce navigateur (machine sans carte son).');
+    await expect.poll(() => page.evaluate(() => window.__rxr.life.musicStyle())).toBe(style);
 
     // Assis à la table, comme avant de réserver : elle est libre, sa propre conversation se tait.
     await page.evaluate((id) => {
@@ -106,3 +116,14 @@ for (const [seat, margin] of Object.entries(MARGIN)) {
     expect(full.bands[2], `présence 1–3 kHz (%) ${report}`).toBeGreaterThan(12);
   });
 }
+
+test('la musique suit l’heure choisie : guitare calme à midi, jazz le soir', async ({ page }) => {
+  await page.goto(SATURDAY_EVENING.replace('20:30', '12:30'));
+  await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0);
+  await page.locator('[data-sound="1"]').click();
+  await expect.poll(() => page.evaluate(() => window.__rxr.life.musicStyle())).toBe('day');
+  await page.locator('.slot-time').selectOption('21:00');
+  await expect
+    .poll(() => page.evaluate(() => window.__rxr.life.musicStyle()), { timeout: 20_000 })
+    .toBe('night');
+});

@@ -1,6 +1,7 @@
 /**
  * @file    tests/unit/music.test.mjs
- * @brief   Guitare espagnole : justesse des cordes synthétisées, extinction naturelle, partition.
+ * @brief   Musique du jour et du soir : justesse des cordes et du piano synthétisés, extinction
+ *          naturelle, partitions (guitare calme en ré, trio de jazz en fa).
  * @author  Wassim Hajji
  * @date    2026-12-22
  * @role    Ce qu'une oreille entendrait tout de suite : une corde fausse, une note qui ne s'éteint
@@ -10,7 +11,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { synthCajon, synthPluck, synthRoomResponse } from '../../src/audio/guitar.mjs';
+import { synthPluck, synthRoomResponse } from '../../src/audio/guitar.mjs';
+import {
+  BASS_RANGE,
+  INTRO_BARS,
+  JAZZ_CHART,
+  LEAD_RANGE,
+  SWING,
+  jazzBarPlan,
+} from '../../src/audio/jazz-score.mjs';
+import { synthBrush, synthEPiano, synthRide } from '../../src/audio/keys.mjs';
+import { STYLES } from '../../src/audio/music.mjs';
 import { BPM, CHART, EIGHTH, MELODY_RANGE, barPlan, hz, melodyFor } from '../../src/audio/score.mjs';
 
 const RATE = 32000;
@@ -57,14 +68,25 @@ describe('corde pincée (Karplus-Strong étendu)', () => {
   });
 });
 
-describe('cajón et salle', () => {
-  it('les frappes sont brèves, bornées et distinctes', () => {
-    const bass = synthCajon(RATE, 'bass', 1);
-    const slap = synthCajon(RATE, 'slap', 1);
-    assert.ok(bass.length <= RATE * 0.4 && slap.length <= RATE * 0.25);
-    for (const hit of [bass, slap])
+describe('piano électrique, ride, balais et salle', () => {
+  for (const midi of [48, 60, 72]) {
+    it(`piano MIDI ${midi} juste à 0,5 % près, borné, fin sans clic`, () => {
+      const note = synthEPiano(RATE, hz(midi));
+      const got = pitchOf(note, RATE);
+      assert.ok(Math.abs(got / hz(midi) - 1) < 0.005, `${got.toFixed(2)} Hz pour ${hz(midi).toFixed(2)}`);
+      assert.ok(note.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.9 + 1e-6));
+      assert.ok(Math.abs(note.at(-1)) < 1e-3);
+    });
+  }
+  it('ride et balais : brefs, bornés, distincts, sans clic final', () => {
+    const ride = synthRide(RATE);
+    const brush = synthBrush(RATE);
+    assert.ok(ride.length <= RATE * 1.5 && brush.length <= RATE * 0.35);
+    for (const hit of [ride, brush]) {
       assert.ok(hit.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.9 + 1e-6));
-    assert.notDeepEqual(bass.slice(0, 200), slap.slice(0, 200));
+      assert.ok(Math.abs(hit.at(-1)) < 1e-3);
+    }
+    assert.ok(peak(ride, RATE, RATE * 1.3) < peak(ride, 0, RATE * 0.1) / 5, 'la ride s’éteint');
   });
   it('la réponse de salle est stéréo, finie et décroissante', () => {
     const [left, right] = synthRoomResponse(16000, 1.2);
@@ -75,14 +97,15 @@ describe('cajón et salle', () => {
   });
 });
 
-describe('partition', () => {
-  it('tempo et grille : 16 mesures, la4 = 440 Hz, cadence andalouse', () => {
+describe('partition du jour (guitare calme)', () => {
+  it('tempo lent et grille : 16 mesures en ré, la4 = 440 Hz', () => {
     assert.equal(hz(69), 440);
     assert.equal(EIGHTH, 60 / BPM / 2);
+    assert.ok(BPM <= 80, 'calme');
     assert.equal(CHART.length, 16);
     assert.deepEqual(
-      CHART.slice(0, 8).map((c) => c.name),
-      ['Am', 'Am', 'G', 'G', 'F', 'F', 'E7', 'E7']
+      CHART.slice(0, 4).map((c) => c.name),
+      ['Dmaj7', 'Bm7', 'Gmaj7', 'A6']
     );
     for (const { root, guitar } of CHART) {
       assert.ok(root >= 28 && root <= 40, 'basse sous la guitare');
@@ -92,7 +115,7 @@ describe('partition', () => {
       );
     }
   });
-  it('chaque mesure tient dans ses 8 croches et la guitare seule ouvre le morceau', () => {
+  it('chaque mesure tient dans ses 8 croches, sans percussion ; la mélodie entre au 2e tour', () => {
     for (let bar = 0; bar < 48; bar += 1) {
       const { events } = barPlan(bar);
       for (const e of events) {
@@ -100,22 +123,68 @@ describe('partition', () => {
       }
       const voices = new Set(events.map((e) => e.voice));
       assert.equal(voices.has('melody'), bar >= 16, `mesure ${bar}`);
-      assert.equal(voices.has('cajon'), bar >= 16, `mesure ${bar}`);
+      assert.deepEqual(
+        [...voices].filter((v) => !['guitar', 'bass', 'melody'].includes(v)),
+        []
+      );
     }
   });
-  it('la mélodie reste dans la gamme (sol dièse sur E7) et dans sa tessiture', () => {
-    const scale = new Set([9, 11, 0, 2, 4, 5, 7]);
+  it('la mélodie reste en ré majeur et dans sa tessiture', () => {
+    const scale = new Set([2, 4, 6, 7, 9, 11, 1]);
     for (const cycle of [1, 2, 3]) {
-      melodyFor(cycle).forEach((notes, bar) => {
-        const chord = CHART[bar];
-        const allowed = chord.name === 'E7' ? new Set([9, 11, 0, 2, 4, 5, 8]) : scale;
+      melodyFor(cycle).forEach((notes) => {
         for (const { midi } of notes) {
           assert.ok(midi >= MELODY_RANGE[0] && midi <= MELODY_RANGE[1], `${midi} hors tessiture`);
-          assert.ok(allowed.has(midi % 12), `${midi} hors gamme sur ${chord.name}`);
+          assert.ok(scale.has(midi % 12), `${midi} hors gamme`);
         }
       });
     }
     assert.notDeepEqual(melodyFor(1), melodyFor(2), 'chaque tour de grille a sa mélodie');
     assert.deepEqual(barPlan(20), barPlan(20), 'déterministe');
+  });
+});
+
+describe('partition du soir (trio de jazz)', () => {
+  const pc = (m) => ((m % 12) + 12) % 12;
+  it('contrebasse qui marche : quatre noires, fondamentale au 1er temps, approche chromatique', () => {
+    for (let bar = 0; bar < 32; bar += 1) {
+      const chord = JAZZ_CHART[bar % 16];
+      const next = JAZZ_CHART[(bar + 1) % 16];
+      const bass = jazzBarPlan(bar).events.filter((e) => e.voice === 'bass');
+      assert.deepEqual(
+        bass.map((e) => e.at),
+        [0, 2, 4, 6]
+      );
+      assert.equal(pc(bass[0].midi), pc(chord.root), `mesure ${bar}`);
+      assert.ok(bass.every((e) => e.midi >= BASS_RANGE[0] - 1 && e.midi <= BASS_RANGE[1] + 1));
+      const lead = pc(bass[3].midi - next.root);
+      assert.ok(lead === 1 || lead === 11, 'un demi-ton du prochain accord');
+    }
+  });
+  it('piano : tierce et septième de chaque accord ; ride balancée ; vibraphone après l’introduction', () => {
+    for (const chord of JAZZ_CHART) {
+      const classes = chord.voicing.map((m) => pc(m - chord.root));
+      assert.ok(classes.includes(chord.tones[1]) && classes.includes(chord.tones[3]), chord.name);
+    }
+    for (let bar = 0; bar < 32; bar += 1) {
+      const { events } = jazzBarPlan(bar);
+      const ride = events.filter((e) => e.voice === 'ride').map((e) => e.at);
+      assert.deepEqual(ride, [0, 2, 2 + SWING, 4, 6, 6 + SWING]);
+      assert.ok(
+        events.some((e) => e.voice === 'brush'),
+        'balais dès la première mesure'
+      );
+      if (bar < INTRO_BARS)
+        assert.ok(!events.some((e) => e.voice === 'lead'), 'introduction sans vibraphone');
+      for (const e of events) assert.ok(e.at >= 0 && e.at < 8 && e.gain > 0 && e.gain < 1, JSON.stringify(e));
+      for (const e of events.filter((x) => x.voice === 'lead')) {
+        assert.ok(e.midi >= LEAD_RANGE[0] && e.midi <= LEAD_RANGE[1]);
+      }
+    }
+    assert.deepEqual(jazzBarPlan(40), jazzBarPlan(40), 'déterministe');
+  });
+  it('le jour est plus lent et plus réverbéré que le soir', () => {
+    assert.ok(STYLES.day.eighth > STYLES.night.eighth);
+    assert.ok(STYLES.day.wet > STYLES.night.wet);
   });
 });

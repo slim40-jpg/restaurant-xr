@@ -1,6 +1,6 @@
 /**
  * @file    src/audio/guitar.mjs
- * @brief   Synthèse d'instruments acoustiques : corde pincée (Karplus-Strong étendu), cajón, réponse
+ * @brief   Synthèse d'instruments acoustiques : corde pincée (Karplus-Strong étendu) et réponse
  *          impulsionnelle d'une salle chaleureuse.
  * @author  Wassim Hajji
  * @date    2026-12-22
@@ -10,7 +10,7 @@
  */
 
 import { createRng } from '../world/people/rng.mjs';
-import { bandpass, lowpass, noise } from './sfx.mjs';
+import { lowpass, noise } from './sfx.mjs';
 
 /** Normalise à `peak` et fond les dernières 40 ms (aucun clic quand le tampon s'arrête). */
 function seal(data, sampleRate, peak) {
@@ -66,32 +66,6 @@ export function synthPluck(sampleRate, freq, options = {}) {
     line[head] = tuned * loss;
     head = (head + 1) % L;
     out[i] = current;
-  }
-  return seal(out, sampleRate, 0.9);
-}
-
-/**
- * Cajón : « bass » (frappe au centre, ton grave qui descend) ou « slap » (claque en bord, claire et
- * brève, avec le grésillement des timbres).
- * @param {number} sampleRate Fréquence d'échantillonnage.
- * @param {'bass'|'slap'} kind Type de frappe.
- * @param {number} seed Graine.
- * @returns {Float32Array} Frappe normalisée à 0,9.
- */
-export function synthCajon(sampleRate, kind, seed) {
-  const rng = createRng(seed);
-  const slap = kind === 'slap';
-  const n = Math.floor(sampleRate * (slap ? 0.22 : 0.4));
-  const out = new Float32Array(n);
-  const snare = bandpass(noise(n, rng), sampleRate, slap ? 2600 : 900, slap ? 0.9 : 0.7);
-  let phase = 0;
-  for (let i = 0; i < n; i += 1) {
-    const t = i / sampleRate;
-    const pitch = slap ? 210 : 62 + 70 * Math.exp(-t * 30);
-    phase += (2 * Math.PI * pitch) / sampleRate;
-    const body = Math.sin(phase) * Math.exp(-t * (slap ? 38 : 13));
-    const rattle = snare[i] * Math.exp(-t * (slap ? 30 : 60)) * (slap ? 1.6 : 0.35);
-    out[i] = (slap ? 0.45 : 1) * body + rattle;
   }
   return seal(out, sampleRate, 0.9);
 }
