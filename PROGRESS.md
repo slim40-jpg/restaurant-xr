@@ -22,7 +22,8 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - Salle vivante : convives attablés qui mangent et trinquent, serveurs qui circulent (A*), barmen, chef,
   portier et hôtesse qui saluent, passants dans la rue.
 - Personnages procéduraux : un maillage continu par personne, squelette de 14 os, visage, tenues.
-- Son spatial synthétisé (brouhaha, cuisine, bar, WC, rue) et musique jazz générative.
+- Son spatial synthétisé (voix des tablées, cuisine, bar, WC, rue) et guitare espagnole générative,
+  mixage mesuré : musique 6 à 10 dB au-dessus de la salle, aucune saturation.
 - « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
 
 ### Réservation
@@ -77,6 +78,12 @@ et `npx playwright test tests/e2e/layout.spec.mjs`.
 
 **Reste à faire, repéré pendant la correction** : le filtre « À l'étage » de la recherche de place
 renvoie à la mezzanine, qui n'existe plus.
+
+### 2.1 bis Son — fait le 22/12
+
+Mixage mesuré à quatre places (voir [`docs/prompts/2026-12-22-plan-de-salle.md`](docs/prompts/2026-12-22-plan-de-salle.md)).
+Pour régler un niveau : `TABLE_VOLUME` / `ROOM_VOLUME` dans `src/audio/ambience.mjs`, `base` des boucles
+dans `src/audio/venue-sounds.mjs`, `volume` de `createMusic`.
 
 ### 2.2 Administration — gestion de l'équipe du restaurant
 

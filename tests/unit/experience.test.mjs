@@ -1,10 +1,10 @@
 /**
  * @file    tests/unit/experience.test.mjs
- * @brief   Expérience client : portes vivantes, essai de place, analyse sonore, bruitages et musique.
+ * @brief   Expérience client : portes vivantes, essai de place, analyse sonore, bruitages.
  * @author  Wassim Hajji
  * @date    2026-12-18
  * @role    Vérifie sans navigateur ce que le client perçoit : une porte s'ouvre devant lui et se
- *          referme, une place proche du bar est plus bruyante qu'en terrasse, la musique est juste.
+ *          referme, une place proche du bar est plus bruyante qu'en terrasse, chaque bruitage reste propre.
  */
 
 import assert from 'node:assert/strict';
@@ -13,7 +13,6 @@ import { before, describe, it } from 'node:test';
 import * as THREE from 'three/webgpu';
 
 import { installFakeDom } from './helpers/fake-dom.mjs';
-import { CHART, hz } from '../../src/audio/music.mjs';
 import * as STREET from '../../src/audio/sfx-street.mjs';
 import * as SFX from '../../src/audio/sfx.mjs';
 import { createDoorController, springStep } from '../../src/interaction/doors.mjs';
@@ -122,7 +121,7 @@ describe('essai de place', () => {
   });
 });
 
-describe('bruitages et musique', () => {
+describe('bruitages', () => {
   before(() => installFakeDom());
 
   it('chaque bruitage est fini, non muet et sous la crête', () => {
@@ -151,17 +150,5 @@ describe('bruitages et musique', () => {
 
   it('une boucle est raccourcie de son fondu enchaîné', () => {
     assert.equal(SFX.synthHum(RATE, 2).length, 2 * RATE - Math.floor(RATE * 0.4));
-  });
-
-  it('la grille musicale est juste : la4 = 440 Hz, accords dans le médium', () => {
-    assert.equal(hz(69), 440);
-    assert.equal(CHART.length, 8);
-    for (const { root, chord } of CHART) {
-      assert.ok(root >= 33 && root <= 48, 'basse dans le registre de contrebasse');
-      assert.ok(
-        chord.every((m) => m >= 48 && m <= 72),
-        'voicing dans le médium'
-      );
-    }
   });
 });

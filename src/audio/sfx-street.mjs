@@ -9,7 +9,10 @@
 import { createRng } from '../world/people/rng.mjs';
 import { finish, lowpass, noise, partials } from './sfx.mjs';
 
-/** Rue du soir : grondement lointain et deux voitures qui passent, bouclable. */
+/**
+ * Rue du soir : léger fond de ville et deux voitures qui passent, bouclable. Le fond reste discret
+ * (un grondement continu se lit comme du bruit, pas comme une rue) et rien sous 90 Hz.
+ */
 export function synthStreet(sampleRate, seconds = 12, seed = 8) {
   const n = Math.floor(sampleRate * seconds);
   const out = lowpass(noise(n, createRng(seed)), sampleRate, 180);
@@ -21,8 +24,10 @@ export function synthStreet(sampleRate, seconds = 12, seed = 8) {
   for (let i = 0; i < n; i += 1) {
     const t = i / seconds / sampleRate;
     const pass = Math.exp(-(((t - 0.3) * 9) ** 2)) + 0.7 * Math.exp(-(((t - 0.75) * 7) ** 2));
-    out[i] = out[i] * 4 + car[i] * pass * 3;
+    out[i] = out[i] * 1.2 + car[i] * pass * 3;
   }
+  const rumble = lowpass(Float32Array.from(out), sampleRate, 90);
+  for (let i = 0; i < n; i += 1) out[i] -= rumble[i];
   return finish(out, sampleRate, 0.6, true);
 }
 

@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-87%20unitaires%20%C2%B7%2018%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-97%20unitaires%20%C2%B7%2020%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 > **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
@@ -95,9 +95,13 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
   - bar : percolateur, shaker ;
   - WC : chasse d'eau, sèche-mains ;
   - rue : circulation, entendue par la porte ouverte ;
-  - brouhaha et verres des tables occupées.
-- **Musique de fond générative.** Un trio jazz feutré (piano électrique, contrebasse marchante, balais et
-  ride, swing à 84 BPM) joué en direct par WebAudio, jamais identique, sans droits d'auteur.
+  - murmure de conversation et verres des tables occupées.
+- **Musique de fond générative.** Une guitare espagnole en nylon, une basse et un cajón feutré, dans la
+  réverbération d'une salle boisée. Les cordes sont synthétisées (Karplus-Strong : un bruit qui circule
+  dans une ligne à retard accordée), la partition aussi : grille de 16 mesures en la mineur (cadence
+  andalouse), arpèges en 3-3-2, mélodie nouvelle à chaque tour. Aucun fichier, aucun droit d'auteur.
+- **Un mixage pensé pour rester clair.** La musique passe 6 à 10 dB au-dessus de la salle à toutes les
+  places mesurées, sans saturation (limiteur en sortie) ; la rue et la cuisine informent sans gronder.
 - **Des formes, pas des cubes.** Arêtes arrondies partout, îlots de bar en stade (marbre, noyer cannelé,
   repose-pied en laiton), tabourets tournés, bouteilles tournées, figuiers, oliviers et buis à feuilles
   modelées, auvent courbe festonné, lanternes à potence.
@@ -125,8 +129,9 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
     agitez la main en VR.
 - **La rue vit.** Des passants marchent sur le trottoir. Certains entrent, s'accoudent au bar à huîtres
   puis repartent, et le portier les salue.
-- **Le son est spatialisé.** Chaque tablée a son propre brouhaha, synthétisé (aucun fichier audio). On
-  entend aussi les couverts qui tintent. Les sources sont placées en 3D (HRTF) : en marchant, on
+- **Le son est spatialisé.** Chaque tablée a sa propre conversation, synthétisée (aucun fichier audio) :
+  des voix avec une hauteur, des voyelles et des tours de parole, pas un souffle. On entend aussi les
+  couverts qui tintent. Les sources sont placées en 3D (HRTF) : en marchant, on
   passe d'une conversation à l'autre.
 - **Les personnages sont 100 % procéduraux.** Chacun est un seul maillage continu, déformé par un
   squelette de 14 os (skinning) : les coudes et les genoux plient la peau, sans jointure visible. Le
@@ -197,7 +202,7 @@ index.html ─ src/main.mjs                composition uniquement (< 200 lignes)
              ├─ world/                  salle El Nacional, mobilier, plan des 20 tables, zones praticables
              │   └─ people/             personnages, poses et gestes, A*, serveurs, convives, visiteurs
              ├─ render/                 WGSL, flammes, particules compute
-             ├─ audio/                  brouhaha, bruitages du lieu, musique générative, sources spatiales
+             ├─ audio/                  voix, bruitages du lieu, guitare générative, sources spatiales
              ├─ xr/                     VR : manettes, mains, haptique, téléportation, gestes, couche
              │   └─ ar/                 hit-test + ancres, plans, profondeur, lumière
              ├─ net/                    magasin local (invité) ou Supabase, même contrat ; synchronisation
@@ -218,7 +223,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 18 parcours dans un vrai navigateur (dont 3 en casque émulé)
+npm run test:e2e     # Playwright : 20 parcours dans un vrai navigateur (dont 3 en casque émulé)
 npm test             # unitaires + e2e
 ```
 
@@ -228,8 +233,9 @@ npm test             # unitaires + e2e
 | [`people`](tests/unit/people.test.mjs)                        | hasard reproductible, A* sans traverser d'obstacle, **les 20 tables servies depuis la cuisine**, simulation complète de la foule |
 | [`xr`](tests/unit/xr.test.mjs)                                | rayons, téléportation refusée dans un mur, haptique, descripteurs de session, gestes, ancre suivie, plans, profondeur, ardoise |
 | [`server-security`](tests/unit/server-security.test.mjs)      | traversée de répertoire, fichiers secrets, en-têtes, XSS, pré-cache cohérent                                     |
-| [`audio-render`](tests/unit/audio-render.test.mjs)            | signal borné et reproductible, dépendances des fonctions WGSL                                                    |
-| [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages, grille musicale    |
+| [`audio-render`](tests/unit/audio-render.test.mjs)            | murmure de voix borné et sans souffle, tintement sans repliement, dépendances des fonctions WGSL                 |
+| [`music`](tests/unit/music.test.mjs)                          | cordes justes à 0,5 % (autocorrélation), extinction naturelle, cajón, salle, partition dans la gamme             |
+| [`experience`](tests/unit/experience.test.mjs)                | portes (ouverture, refermeture, rebond du va-et-vient), pose assise, note de bruit, bruitages                     |
 | [`people-body`](tests/unit/people-body.test.mjs)              | un maillage et 14 os par personne, poids de peau, le coude plie la main et pas la tête, tenues peintes          |
 | [`booking`](tests/unit/booking.test.mjs)                      | services et chevauchement (2 h), salle d'un samedi soir vs un mardi midi, table réservable midi **et** soir, lumière de l'heure, fichier `.ics` |
 | [`table-day`](tests/unit/table-day.test.mjs)                  | une réservation tient 2 h, la suivante dès la fin, « à moi » vs un autre client, heures passées, inscription |
@@ -237,6 +243,7 @@ npm test             # unitaires + e2e
 | [`e2e/app`](tests/e2e/app.spec.mjs)                           | démarrage sans erreur, salle vivante, réservation + persistance, deux onglets, marche au clavier, porte qui s'ouvre, essai de place puis réservation, **créneau → salle et lumière, agenda, annulation** |
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 | [`e2e/layout`](tests/e2e/layout.spec.mjs)                     | maillages réels de la scène : aucune table, chaise, plante ou décoration dans un mur, une paroi courbe ou une colonne |
+| [`e2e/audio-mix`](tests/e2e/audio-mix.spec.mjs)               | son mesuré à la sortie, assis à deux tables : musique au-dessus de la salle, aucune saturation, grave contenu |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :
 1. qualité ;

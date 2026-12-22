@@ -48,7 +48,7 @@ export function createWelcome({ onEnter }) {
       </ul>
       <div class="row">
         <button type="button" class="welcome-silent" data-sound="0">Entrer sans le son</button>
-        <button type="button" class="primary" data-sound="1">Entrer avec la musique 🎷</button>
+        <button type="button" class="primary" data-sound="1">Entrer avec la musique 🎸</button>
       </div>
     </div>`;
   element.addEventListener('click', (event) => {

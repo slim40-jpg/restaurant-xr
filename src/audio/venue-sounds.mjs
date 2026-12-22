@@ -26,12 +26,12 @@ export const SOUND_SPOTS = Object.freeze({
 
 /** Événements ponctuels : où, quoi, à quel rythme (s), à quel volume. */
 const EVENTS = [
-  { spot: 'kitchen', sound: 'clang', every: [2.5, 7], volume: 0.6 },
-  { spot: 'bar', sound: 'steam', every: [25, 50], volume: 0.5 },
-  { spot: 'bar', sound: 'shaker', every: [20, 45], volume: 0.55 },
-  { spot: 'island', sound: 'shaker', every: [35, 70], volume: 0.4 },
-  { spot: 'wc', sound: 'flush', every: [40, 75], volume: 0.7 },
-  { spot: 'wc', sound: 'dryer', every: [55, 95], volume: 0.55 },
+  { spot: 'kitchen', sound: 'clang', every: [6, 14], volume: 0.3 },
+  { spot: 'bar', sound: 'steam', every: [25, 50], volume: 0.3 },
+  { spot: 'bar', sound: 'shaker', every: [20, 45], volume: 0.35 },
+  { spot: 'island', sound: 'shaker', every: [35, 70], volume: 0.25 },
+  { spot: 'wc', sound: 'flush', every: [40, 75], volume: 0.45 },
+  { spot: 'wc', sound: 'dryer', every: [55, 95], volume: 0.35 },
 ];
 
 /**
@@ -103,19 +103,19 @@ export function createVenueSounds({ listener, parent, getOpenness }) {
     {
       audio: source('kitchen', { loop: true, ref: 1.5, muffle: true }),
       buf: buffers.hum,
-      base: 0.55,
+      base: 0.22,
       door: 'kitchen',
     },
     {
       audio: source('kitchen', { loop: true, ref: 1.2, muffle: true }),
       buf: buffers.sizzle,
-      base: 0.45,
+      base: 0.25,
       door: 'kitchen',
     },
     {
       audio: source('street', { loop: true, ref: 2.5, rolloff: 1, muffle: true }),
       buf: buffers.street,
-      base: 0.6,
+      base: 0.18,
       door: 'entrance',
     },
   ];
@@ -147,11 +147,11 @@ export function createVenueSounds({ listener, parent, getOpenness }) {
 
     onDoor(type, door) {
       if (door.kind === 'entrance') {
-        if (type === 'open') oneShot('entrance', buffers.bell, 0.45);
+        if (type === 'open') oneShot('entrance', buffers.bell, 0.35);
         return;
       }
-      if (type === 'open') oneShot(door.kind, buffers.door[door.kind], 0.6);
-      else if (door.kind === 'wc') setTimeout(() => oneShot('wc', buffers.latch, 0.6), 650);
+      if (type === 'open') oneShot(door.kind, buffers.door[door.kind], 0.45);
+      else if (door.kind === 'wc') setTimeout(() => oneShot('wc', buffers.latch, 0.45), 650);
     },
   };
 }
