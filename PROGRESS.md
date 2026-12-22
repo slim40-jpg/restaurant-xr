@@ -76,8 +76,7 @@ Voir la section 1. Pour déplacer un meuble : modifier [`src/world/floor-plan.mj
 et `npx playwright test tests/e2e/layout.spec.mjs`.
 
 **Reste à faire, repéré pendant la correction** : le filtre « À l'étage » de la recherche de place
-renvoie à la mezzanine, qui n'existe plus ; le parcours e2e « salle vivante » dépend de l'heure de
-lancement (peu de convives entre deux services).
+renvoie à la mezzanine, qui n'existe plus.
 
 ### 2.2 Administration — gestion de l'équipe du restaurant
 

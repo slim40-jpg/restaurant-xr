@@ -47,3 +47,8 @@ personnelle ne figure ci-dessous. Les `push` sont faits à la main par l'auteur,
 - **Contrôles** : `scripts/check-layout.mjs` (chaque chaise contre murs, parois courbes, colonnes,
   mobilier fixe, portes et tables voisines ; échoue sur l'ancien plan) et
   `tests/e2e/layout.spec.mjs` (maillages réels de la scène ; échoue sur l'ancienne scène).
+
+### Correction annexe
+
+- Le parcours e2e « salle vivante » échouait selon l'heure de lancement (16 convives entre deux
+  services, 20 attendus), y compris sur l'ancien code : il s'ouvre désormais sur un samedi soir fixe.

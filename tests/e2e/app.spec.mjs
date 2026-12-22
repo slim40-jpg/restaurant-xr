@@ -11,18 +11,22 @@ import { expect, test } from '@playwright/test';
 
 const APP = '/?demo&debug';
 
+/** Samedi soir fixe (comme scripts/capture-app.mjs) : la salle ne dépend pas de l'heure du test. */
+const SATURDAY_EVENING = '&slot=2026-12-26T20:30';
+
 /**
  * Ouvre l'application et collecte les erreurs de la page.
  * @param {import('@playwright/test').Page} page Onglet.
+ * @param {string} [query=''] Paramètres ajoutés à l'adresse (créneau imposé, par exemple).
  * @returns {Promise<string[]>} Erreurs (tableau rempli au fil de l'eau).
  */
-async function openApp(page) {
+async function openApp(page, query = '') {
   const errors = [];
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
-  await page.goto(APP);
+  await page.goto(APP + query);
   await page.waitForFunction(() => window.__rxr?.life?.crowd?.stats().diners > 0);
   // Carte d'accueil : on entre sans le son (pas de sortie audio en CI).
   await page.locator('.welcome-silent').click();
@@ -39,7 +43,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('démarre sans erreur et la salle est vivante', async ({ page }) => {
-  const errors = await openApp(page);
+  const errors = await openApp(page, SATURDAY_EVENING);
   await page.waitForTimeout(3000); // quelques secondes de simulation : serveurs en marche, vapeur
   const stats = await page.evaluate(() => window.__rxr.life.crowd.stats());
   expect(stats.diners).toBeGreaterThanOrEqual(20);
