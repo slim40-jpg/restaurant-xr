@@ -14,10 +14,10 @@ import { clamp, color, float, pow, uv } from 'three/tsl';
 
 import { night } from '../render/time-of-day.mjs';
 import { LEVEL_HEIGHT, TABLE_CATALOGUE } from './layout.mjs';
-import { tableTop } from './seat-layout.mjs';
+import { TABLE_TOP_Y, tableTop } from './seat-layout.mjs';
 
-/** Surface du plateau (furniture.mjs : plateau de 4 cm centré à 0,75 m). */
-export const TOP_Y = 0.77;
+/** Surface du plateau, où se posent les flaques du dessus. */
+export const TOP_Y = TABLE_TOP_Y;
 /** Réglages des deux flaques : rayon relatif à la table, intensité, profil du dégradé. */
 export const POOLS = Object.freeze({
   top: Object.freeze({ scale: 0.95, strength: 0.32, falloff: 1.4, lift: 0.002 }),

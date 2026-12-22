@@ -13,7 +13,7 @@ import * as THREE from 'three/webgpu';
 
 import { createBarIsland } from './bar-pieces.mjs';
 import { MATERIALS as LX } from './materials.mjs';
-import { roundedSlab, softBox } from './shapes.mjs';
+import { lathe, roundedSlab, softBox } from './shapes.mjs';
 
 /** Dessus du lit de glace (comptoir à 1,02 m − 0,06 de socle, lit de 12 cm). */
 const ICE_TOP = 1.14;
@@ -33,13 +33,6 @@ const MAT = {
   hoof: standard({ color: 0x1b1611, roughness: 0.6 }),
   steel: standard({ color: 0xcfd4d6, roughness: 0.22, metalness: 1 }),
 };
-
-/** Solide de révolution à partir d'un profil à plat [r0, y0, r1, y1, …]. */
-function lathe(flat, segments) {
-  const points = [];
-  for (let i = 0; i < flat.length; i += 2) points.push(new THREE.Vector2(flat[i], flat[i + 1]));
-  return new THREE.LatheGeometry(points, segments);
-}
 
 /** Coquille creuse et ovale : profil d'une coupelle, aplatie à l'instanciation. */
 const SHELL = lathe([0, 0, 0.03, 0.004, 0.05, 0.013, 0.06, 0.025, 0.062, 0.031], 14);

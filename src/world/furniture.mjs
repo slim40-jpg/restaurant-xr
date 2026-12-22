@@ -158,8 +158,10 @@ export function createTable(entry) {
 
   const color = STATUS_COLORS[status] ?? STATUS_COLORS[TABLE_STATUS.UNAVAILABLE];
   const markerMat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.7 });
-  const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 16), markerMat);
-  marker.position.y = 0.98;
+  // Petit cristal effilé au-dessus du photophore : lisible de loin, sans faire « abat-jour » rouge.
+  const marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), markerMat);
+  marker.scale.y = 1.6;
+  marker.position.y = 1.05;
   group.add(marker);
 
   // Le tissu alterne d'une table à l'autre (dérivé de l'identifiant : stable entre les visites).

@@ -20,6 +20,9 @@ const SIDE_GAP = 0.36;
 /** Une table est adossée à la banquette si son bord arrière la touche presque. */
 const BENCH_REACH = 0.35;
 
+/** Dessus du plateau (furniture.mjs : plateau de 4 cm centré à 0,75 m). Vaisselle et plats s'y posent. */
+export const TABLE_TOP_Y = 0.77;
+
 /**
  * Dimensions du plateau.
  * @param {{ shape: string, capacity: number }} entry Entrée du plan.

@@ -91,6 +91,7 @@ test("les petits objets ne portent plus d'ombre et la qualité est choisie", asy
   await page.goto('/?demo&debug');
   await page.waitForFunction(() => window.__rxr?.look?.quality().casters !== null);
   const quality = await page.evaluate(() => window.__rxr.look.quality());
-  expect(quality.casters.pruned).toBeGreaterThan(200);
+  // Les couverts instanciés ne projettent déjà plus d'ombre ; il reste la vaisselle des plats et le décor.
+  expect(quality.casters.pruned).toBeGreaterThan(20);
   expect(['high', 'low']).toContain(quality.mode);
 });
