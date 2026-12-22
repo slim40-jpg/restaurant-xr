@@ -76,8 +76,8 @@ Voir la section 1. Pour déplacer un meuble : modifier [`src/world/floor-plan.mj
 (mobilier fixe) ou [`src/world/layout.mjs`](src/world/layout.mjs) (tables), puis `npm run check:layout`
 et `npx playwright test tests/e2e/layout.spec.mjs`.
 
-**Reste à faire, repéré pendant la correction** : le filtre « À l'étage » de la recherche de place
-renvoie à la mezzanine, qui n'existe plus.
+Le filtre « À l'étage » de la recherche de place (mezzanine disparue) est retiré ;
+`npm run check:layout` vérifie désormais que chaque zone proposée a au moins une table.
 
 ### 2.1 bis Son — fait le 22/12
 
@@ -131,6 +131,10 @@ le point 2.2, puis on y reviendra.
   [docs/MIGRATION_R160_R187.md](docs/MIGRATION_R160_R187.md) (qui décrit encore le « WebGPU
   obligatoire » d'avant la route WebGL2 pour casque).
 - En-têtes `@author` : vérifier que chaque fichier porte le bon auteur.
+- Reste de l'ancienne mezzanine, sans effet mais à retirer : `LEVELS.MEZZANINE` et `MEZZANINE_Y`
+  ([src/world/layout.mjs](src/world/layout.mjs)), le seuil d'étage de
+  [src/interaction/walk-mode.mjs](src/interaction/walk-mode.mjs), le paramètre `level` ignoré de
+  `surfaceHeightAt`.
 
 ---
 

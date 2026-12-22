@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: 'df1288854d79',
+  version: '230000187548',
   files: [
     './',
     './index.html',

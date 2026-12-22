@@ -65,7 +65,6 @@ export const ZONES = Object.freeze({
   CENTER: 'center',
   BAR: 'bar',
   BANQUETTE: 'banquette',
-  MEZZANINE: 'mezzanine',
   TERRACE: 'terrace',
 });
 
@@ -85,7 +84,6 @@ export const ZONE_LABELS_FR = Object.freeze({
   center: 'Salle',
   bar: 'Au bar',
   banquette: 'Banquette',
-  mezzanine: "À l'étage",
   terrace: 'En terrasse',
 });
 

@@ -10,6 +10,7 @@
 
 import process from 'node:process';
 
+import { ZONES } from '../src/config/constants.mjs';
 import {
   BANQUETTE,
   COLUMNS,
@@ -186,6 +187,14 @@ for (const [label, x, z, expected] of [
   report(value === expected, `hauteur praticable — ${label}`, String(value));
 }
 report(ROOM_LAYOUT.HEIGHT >= 7.5, 'hauteur de nef', `${ROOM_LAYOUT.HEIGHT} m`);
+
+// --- 8. Zones : chaque filtre de la recherche de place mène à au moins une table ----------
+const emptyZones = Object.values(ZONES).filter((zone) => !TABLE_CATALOGUE.some((t) => t.zone === zone));
+report(
+  emptyZones.length === 0,
+  'chaque zone proposée a au moins une table',
+  emptyZones.join(' ') || 'toutes'
+);
 
 // --- Résumé ------------------------------------------------------------------------------
 console.log('');

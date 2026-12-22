@@ -133,7 +133,7 @@ function createPlants(parent) {
 
 /** Lampes suspendues : le fil part du plafond réel du niveau (6,2 m en double hauteur, 2,95 m sous dalle). */
 function createPendants(parent) {
-  const litZones = [ZONES.CENTER, ZONES.BANQUETTE, ZONES.BAR, ZONES.MEZZANINE];
+  const litZones = [ZONES.CENTER, ZONES.BANQUETTE, ZONES.BAR];
   TABLE_CATALOGUE.filter((t) => litZones.includes(t.zone)).forEach((t) => {
     const base = LEVEL_HEIGHT[t.level];
     parent.add(createDomePendant({ x: t.x, y: base + 2.25, z: t.z, ceiling: HEIGHT - 0.1 }));
