@@ -88,6 +88,31 @@ export function addRoundedCorner(parent, cx, cz, radius, height, startAngle) {
   }
 }
 
+const MIRROR = new THREE.MeshStandardMaterial({ color: 0xa39783, metalness: 1, roughness: 0.14 });
+
+/**
+ * Demi-lune de miroir patiné à rayons de laiton, en soleil Art déco : un cintre n'est plus un arc
+ * posé sur un mur nu, il encadre quelque chose.
+ * @param {THREE.Group} parent Groupe porteur.
+ * @param {{ x: number, y: number, z: number, radius: number }} at Centre de la base et rayon intérieur.
+ * @returns {void}
+ */
+export function addLunette(parent, { x, y, z, radius }) {
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(radius, 40, 0, Math.PI), MIRROR);
+  glass.position.set(x, y, z);
+  const hub = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.16, 20, 0, Math.PI), MAT.brass);
+  hub.position.set(x, y, z + 0.012);
+  parent.add(glass, hub);
+  for (let i = 1; i < 8; i += 1) {
+    const angle = (i / 8) * Math.PI;
+    const ray = new THREE.Mesh(softBox(radius, 0.028, 0.02), MAT.brass);
+    ray.position.set(x + (Math.cos(angle) * radius) / 2, y + (Math.sin(angle) * radius) / 2, z + 0.01);
+    ray.rotation.z = angle;
+    parent.add(ray);
+  }
+  part(parent, MAT.brass, radius * 2 + 0.2, 0.05, 0.08, x, y - 0.02, z + 0.02);
+}
+
 /**
  * Trace un cintre en plein ceintre, approché par une suite de voussoirs.
  * @param {THREE.Group} parent Groupe porteur.
@@ -99,10 +124,15 @@ export function addRoundedCorner(parent, cx, cz, radius, height, startAngle) {
  * @param {number} options.depth Épaisseur du cintre.
  * @param {number} [options.ry=0] Orientation du cintre autour de Y.
  * @param {THREE.Material} [options.material] Matériau des voussoirs.
+ * @param {boolean} [options.lunette=false] Garnit le cintre d'un miroir en éventail (mur en Z seulement).
  * @returns {void}
  */
-export function addArch(parent, { x, y, z, span, depth = 0.24, ry = 0, material = MAT.plasterDeep }) {
+export function addArch(
+  parent,
+  { x, y, z, span, depth = 0.24, ry = 0, material = MAT.plasterDeep, lunette }
+) {
   const radius = span / 2;
+  if (lunette && ry === 0) addLunette(parent, { x, y, z: z - depth / 2 + 0.03, radius: radius - 0.1 });
   const count = 11;
   const step = Math.PI / count;
   const voussoir = radius * step * 1.15;

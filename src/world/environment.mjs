@@ -64,7 +64,10 @@ function buildFloor(group) {
   group.add(parquet);
 
   // Entrée : grandes dalles de marbre clair, qui annoncent le lieu dès la porte.
-  const entrance = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), tiled(LX.calacatta, 3, 1.7));
+  // Teinté et moins poli qu'un plateau : en blanc pur sous la lampe d'entrée, il saturait l'image.
+  const stone = Object.assign(tiled(LX.calacatta, 3, 1.7), { roughness: 0.32 });
+  stone.color.setHex(0xc4bbad);
+  const entrance = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), stone);
   entrance.rotation.x = -Math.PI / 2;
   entrance.position.set(DOOR.x - 1.2, 0.012, HALF_D - 2.6);
   entrance.receiveShadow = true;

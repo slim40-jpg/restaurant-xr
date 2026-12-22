@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: 'ae738c0d8ae0',
+  version: '077e96e381c9',
   files: [
     './',
     './index.html',
@@ -54,6 +54,7 @@ self.RXR_PRECACHE = {
     './src/net/table-day.mjs',
     './src/net/table-ids.mjs',
     './src/net/table-states.mjs',
+    './src/render/budget.mjs',
     './src/render/daylight.mjs',
     './src/render/effects.mjs',
     './src/render/flames.mjs',
@@ -61,6 +62,7 @@ self.RXR_PRECACHE = {
     './src/render/look.mjs',
     './src/render/particles.mjs',
     './src/render/shader-library.mjs',
+    './src/render/time-of-day.mjs',
     './src/render/wgsl-library.mjs',
     './src/ui/admin-panel.mjs',
     './src/ui/admin-rows.mjs',
@@ -99,6 +101,7 @@ self.RXR_PRECACHE = {
     './src/world/furniture.mjs',
     './src/world/garden.mjs',
     './src/world/layout.mjs',
+    './src/world/light-pools.mjs',
     './src/world/luminaires.mjs',
     './src/world/luxe-textures.mjs',
     './src/world/materials.mjs',
@@ -124,6 +127,7 @@ self.RXR_PRECACHE = {
     './src/world/people/visitors.mjs',
     './src/world/plants.mjs',
     './src/world/props.mjs',
+    './src/world/raw-bar.mjs',
     './src/world/restaurant.mjs',
     './src/world/seat-layout.mjs',
     './src/world/service-doors.mjs',

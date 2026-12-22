@@ -36,7 +36,7 @@ const xrRenderer = createXRRenderer({ container });
 const renderer = xrRenderer.getRenderer();
 const { scene, camera } = createScene();
 const lights = addLighting(scene);
-const look = createLook({ renderer, scene, camera });
+const look = createLook({ renderer, scene, camera, shadowLight: lights.daylight });
 
 // ========== 2. RESTAURANT, VIE DU LIEU ET PANNEAUX ==========
 const { restaurant, tablesGroup } = buildRestaurant();
@@ -172,7 +172,7 @@ void xrRenderer.init().then((status) => {
 registerServiceWorker();
 // Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
 if (params.has('debug'))
-  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard, booking, plan };
+  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard, booking, plan, look };
 
 // ========== 6. BOUCLE DE RENDU ==========
 let lastTime = 0;

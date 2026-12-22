@@ -11,19 +11,22 @@
 import * as THREE from 'three';
 
 import { sessionModeOf } from '../xr/session-config.mjs';
+import { night } from './time-of-day.mjs';
 
 /** Réglages extrêmes : soirée (0) et plein jour (1). */
 export const PRESETS = Object.freeze({
   evening: Object.freeze({
     background: 0x1a1a2e,
     fog: [0x1a120d, 18, 46],
-    ambient: [0xffe2c4, 0.1],
-    hemisphere: [0x5d6f8f, 0x2a1a10, 0.22],
-    sun: [0x9fb4dc, 0.45, -18, 11, 8],
-    lamps: 1,
-    bloom: 0.55,
-    exposure: 1.05,
-    environment: 0.32,
+    // Peu de lumière diffuse : ce sont les lampes et les flaques sur les tables qui sculptent
+    // la salle, les allées restent dans la pénombre (mesure : scripts/measure-look.mjs).
+    ambient: [0xffe2c4, 0.05],
+    hemisphere: [0x5d6f8f, 0x2a1a10, 0.12],
+    sun: [0x9fb4dc, 0.35, -18, 11, 8],
+    lamps: 1.3,
+    bloom: 0.6,
+    exposure: 1.12,
+    environment: 0.16,
   }),
   day: Object.freeze({
     background: 0xbcd2e6,
@@ -95,6 +98,7 @@ export function createDaylight({ scene, renderer, lights, setBloom = () => {} })
     renderer.toneMappingExposure = mix(e.exposure, d.exposure, t);
     setBloom(mix(e.bloom, d.bloom, t));
     scene.environmentIntensity = mix(e.environment, d.environment, t);
+    night.value = 1 - t;
     current = t;
   }
 

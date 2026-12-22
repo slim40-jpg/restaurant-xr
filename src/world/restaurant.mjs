@@ -16,6 +16,7 @@ import { createEnvironment } from './environment.mjs';
 import { createTable } from './furniture.mjs';
 import { createGarden } from './garden.mjs';
 import { LEVEL_HEIGHT, LEVELS, TABLE_CATALOGUE } from './layout.mjs';
+import { createLightPools } from './light-pools.mjs';
 import { createProps } from './props.mjs';
 
 /**
@@ -36,6 +37,7 @@ export function buildRestaurant() {
 
   const { garden, tables: terraceTables } = createGarden();
   restaurant.add(environment, garden, createFacade(), createProps(), createElNacional(), createDecor());
+  restaurant.add(createLightPools());
 
   const tablesGroup = new THREE.Group();
   TABLE_CATALOGUE.filter((entry) => entry.level !== LEVELS.TERRACE).forEach((entry) => {

@@ -189,7 +189,7 @@ export function createArchitecture() {
     height: ROOM_ANCHORS.entrance.height,
   });
   [-5.5, 5.5].forEach((x) => {
-    addArch(architecture, { x, y: 4.35, z: -HALF_D + 0.2, span: 3.2, depth: 0.22 });
+    addArch(architecture, { x, y: 4.35, z: -HALF_D + 0.2, span: 3.2, depth: 0.22, lunette: true });
   });
   buildVaults(architecture);
   buildColumnsAndLights(architecture);
