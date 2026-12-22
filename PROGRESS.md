@@ -25,6 +25,8 @@ Mettez-le à jour à la fin de chaque séance de travail.
 - Son spatial synthétisé (voix des tablées, cuisine, bar, WC, rue) et guitare espagnole générative,
   mixage mesuré : musique 6 à 10 dB au-dessus de la salle, aucune saturation.
 - « M'asseoir pour voir la vue » : on s'assoit à la table avant de réserver (bruit estimé, vue, distances).
+- Plan de salle vu du dessus (bouton, touche P, `?plan`) : statut de chaque table au créneau, recoloré en
+  direct quand l'heure change, fiche de table en un clic.
 
 ### Réservation
 
@@ -116,8 +118,8 @@ le point 2.2, puis on y reviendra.
 
 ### 2.5 Soutenance
 
-- Démo guidée pour le jury (parcours prêt : trottoir → entrée → créneau → planning → s'asseoir →
-  réserver → agenda), avec un réglage de qualité pour les machines lentes.
+- Démo guidée pour le jury (parcours prêt : trottoir → entrée → plan de salle → créneau → planning →
+  s'asseoir → réserver → agenda), avec un réglage de qualité pour les machines lentes.
 
 ### 2.6 À vérifier ou à nettoyer
 

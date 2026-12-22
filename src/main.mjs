@@ -8,6 +8,7 @@
 
 import { createBooking } from './app/booking.mjs';
 import { createLivingRestaurant } from './app/living-restaurant.mjs';
+import { createPlanView } from './app/plan-view.mjs';
 import { createVisit } from './app/visit.mjs';
 import { createXRWiring } from './app/xr-wiring.mjs';
 import { STATUS_ELEMENT_ID } from './config/constants.mjs';
@@ -68,7 +69,10 @@ const tableCard = createTableCard({
   onReserve: async (table) => {
     if (await reserveTable(table)) tableCard.open(table);
   },
-  onTrySeat: (table) => visit.trySeat(table),
+  onTrySeat: (table) => {
+    plan.close();
+    visit.trySeat(table);
+  },
   describeBooking: (table) => booking.describeBooking(table),
   planDay: (table) => booking.planDay(table),
   // Une autre heure de la journée : toute la salle (et la lumière) passe à ce créneau-là.
@@ -122,6 +126,17 @@ const xr = createXRWiring({
   openTable: (table) => tableCard.open(table),
 });
 
+// Plan de salle vu du dessus (bouton, touche P ou `?plan`) : statut de chaque table du créneau.
+const plan = createPlanView({
+  scene,
+  camera,
+  renderer,
+  tablesGroup,
+  toolbar: byId('ambience'),
+  slot: () => booking.slot(),
+  onOpenTable: (table) => tableCard.open(table),
+});
+
 // ========== 5. CRÉNEAU, SALLE DE CE MOMENT-LÀ, SESSION DE RÉSERVATION ==========
 const booking = createBooking({
   scene,
@@ -135,9 +150,16 @@ const booking = createBooking({
   onStatusChange: (id, status) => {
     life.onStatusChange(id, status);
     xr.onStatusChange();
+    plan.refresh();
   },
-  onPlanChange: () => tableCard.refresh(),
+  onPlanChange: () => {
+    tableCard.refresh();
+    plan.refresh();
+  },
 });
+
+const params = new URLSearchParams(window.location.search);
+if (params.has('plan')) plan.open();
 
 const badge = createBackendBadge();
 void xrRenderer.init().then((status) => {
@@ -149,8 +171,8 @@ void xrRenderer.init().then((status) => {
 
 registerServiceWorker();
 // Point d'accroche des tests de bout en bout (tests/e2e) : jamais exposé sans ?debug.
-if (new URLSearchParams(window.location.search).has('debug'))
-  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard, booking };
+if (params.has('debug'))
+  window.__rxr = { camera, visit, life, tablesGroup, renderer, tableCard, booking, plan };
 
 // ========== 6. BOUCLE DE RENDU ==========
 let lastTime = 0;
@@ -158,7 +180,8 @@ xrRenderer.setAnimationLoop((time = 0, frame = null) => {
   const delta = lastTime === 0 ? 0 : Math.min((time - lastTime) / 1000, 0.1);
   lastTime = time;
 
-  visit.update(delta);
+  if (plan.active()) plan.update();
+  else visit.update(delta);
 
   worldPanel.update(camera);
   worldPanel.object3D.visible = renderer.xr.isPresenting && !xr.isAR();

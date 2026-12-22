@@ -95,3 +95,14 @@ Le niveau de la salle varie de ±3 dB d'une mesure à l'autre (casseroles, porte
 arrivent) : [`tests/e2e/audio-mix.spec.mjs`](../../tests/e2e/audio-mix.spec.mjs) exige donc +4 dB
 au centre et un écart positif à la place la plus exposée, sur 12 s de mesure.
 Aucun échantillon saturé à aucune place ; le limiteur ne travaille pas en régime normal.
+
+### Options demandées
+
+- **Filtre « À l'étage » retiré** : la mezzanine n'existe plus ; `check:layout` refuse désormais une
+  zone proposée sans aucune table.
+- **Plan de salle vu du dessus** ([`src/app/plan-view.mjs`](../../src/app/plan-view.mjs),
+  [`src/ui/plan-overlay.mjs`](../../src/ui/plan-overlay.mjs)) : la caméra principale monte à la verticale
+  (champ de 14°, presque orthographique), brouillard levé et tout ce qui commence au-dessus de 2,3 m
+  masqué ; une étiquette par table, à la couleur de son statut ; légende, créneau, retour exact à la vue
+  d'avant. Le test e2e a révélé un vrai défaut de mise en page : à 1280 px, le bouton passait sous le
+  bouton « AR » de three.js. Il est désormais posé au-dessus de la barre d'ambiance.

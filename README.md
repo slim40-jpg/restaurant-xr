@@ -15,7 +15,7 @@ Encadrant : **Dr. Mohamed-Bécha Kaâniche**
 [![Three.js](https://img.shields.io/badge/three.js-r187-black)](https://threejs.org/)
 [![WebGPU](https://img.shields.io/badge/WebGPU-WGSL%20%2B%20compute-4ade80)](#rendu-webgpu-wgsl-et-compute)
 [![PWA](https://img.shields.io/badge/PWA-hors--ligne-6e40c9)](docs/PWA.md)
-[![Tests](https://img.shields.io/badge/tests-97%20unitaires%20%C2%B7%2020%20e2e-brightgreen)](#tests-et-intégration-continue)
+[![Tests](https://img.shields.io/badge/tests-97%20unitaires%20%C2%B7%2023%20e2e-brightgreen)](#tests-et-intégration-continue)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 > **Où en est le projet ?** Ce qui est fait, ce qui reste à faire et par où commencer :
@@ -67,6 +67,13 @@ hauteur d'yeux, on entre, on se promène entre les tables, et on **s'assoit avan
 | Porte va-et-vient à hublot : la cuisine se voit et s'entend. | Îlots en stade, tabourets capitonnés, vraies plantes.        |
 | ![Samedi midi](docs/img/app-midi.png)                        | ![Samedi soir](docs/img/app-soir.png)                        |
 | Samedi, 13h : jour par la verrière, salle à moitié pleine.   | Samedi, 20h30 : lampes, nuit dehors, salle presque complète. |
+
+![Plan de salle vu du dessus, samedi 20h30](docs/img/app-plan.png)
+
+**Le plan de salle, d'un coup d'œil** (bouton « 🗺 Plan de salle », touche <kbd>P</kbd> ou `?plan`) : la
+caméra monte à la verticale, plafond et suspensions s'effacent, chaque table porte son statut au créneau
+choisi, et les convives restent visibles. Changer l'heure recolore la salle en direct ; un clic sur une
+table ouvre sa fiche ; <kbd>Échap</kbd> rend la vue exacte d'avant.
 
 - **D'abord : quand venez-vous ?** Le jour (14 prochains jours), l'heure d'arrivée (déjeuner 12h–14h, dîner
   19h30–22h30) et le nombre de couverts. La salle se recompose **telle qu'elle sera à ce moment-là** : plus
@@ -223,7 +230,7 @@ Chaque fonction est documentée en JSDoc. Ces deux règles sont vérifiées en C
 
 ```bash
 npm run verify       # en-têtes, plan de salle, pré-cache, ESLint, Prettier, tests unitaires
-npm run test:e2e     # Playwright : 20 parcours dans un vrai navigateur (dont 3 en casque émulé)
+npm run test:e2e     # Playwright : 23 parcours dans un vrai navigateur (dont 3 en casque émulé)
 npm test             # unitaires + e2e
 ```
 
@@ -244,6 +251,7 @@ npm test             # unitaires + e2e
 | [`e2e/pwa`](tests/e2e/pwa.spec.mjs)                           | manifeste et icônes, **application démarrée hors-ligne**, en-têtes de sécurité                                    |
 | [`e2e/layout`](tests/e2e/layout.spec.mjs)                     | maillages réels de la scène : aucune table, chaise, plante ou décoration dans un mur, une paroi courbe ou une colonne |
 | [`e2e/audio-mix`](tests/e2e/audio-mix.spec.mjs)               | son mesuré à la sortie, assis à deux tables : musique au-dessus de la salle, aucune saturation, grave contenu |
+| [`e2e/plan`](tests/e2e/plan.spec.mjs)                         | plan vu du dessus : statut de chaque étiquette = statut de la table 3D, fiche en un clic, Échap rend la vue d'avant, recoloration au changement de créneau |
 
 La CI GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) enchaîne trois étapes :
 1. qualité ;

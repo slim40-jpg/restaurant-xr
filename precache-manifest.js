@@ -1,6 +1,6 @@
 // Généré par scripts/build-precache.mjs (npm run build:precache) : ne pas éditer à la main.
 self.RXR_PRECACHE = {
-  version: '230000187548',
+  version: 'ae738c0d8ae0',
   files: [
     './',
     './index.html',
@@ -11,6 +11,7 @@ self.RXR_PRECACHE = {
     './icons/icon-512.png',
     './src/app/booking.mjs',
     './src/app/living-restaurant.mjs',
+    './src/app/plan-view.mjs',
     './src/app/visit.mjs',
     './src/app/xr-wiring.mjs',
     './src/audio/ambience.mjs',
@@ -70,6 +71,7 @@ self.RXR_PRECACHE = {
     './src/ui/escape-html.mjs',
     './src/ui/logout.mjs',
     './src/ui/menu-list.mjs',
+    './src/ui/plan-overlay.mjs',
     './src/ui/preferences.mjs',
     './src/ui/seat-hud.mjs',
     './src/ui/slot-picker.mjs',
